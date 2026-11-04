@@ -24,7 +24,7 @@ enum
     IREG_RATELPM,                             // format:F, type:FLOAT, label:Расход, units:л/мин
     PREV_LONG_MEMBER(IREG_RATE),              // format:F, type:FLOAT, label:Расход, units:rate
     PREV_LONG_MEMBER(IREG_TOTAL),             // format:F, type:FLOAT, label:Объём, tooltip:Объём разностный, units:total
-    PREV_LONG_MEMBER(IREG_GTOTAL),            // format:F, type:FLOAT, label:Общий, tooltip:Накопленный объём, units:gtotal
+    PREV_LONG_MEMBER(IREG_GTOTAL),            // format:F, type:FLOAT, label:Общий, tooltip:Накопленный объём, units:total
     PREV_LONG_MEMBER(IREG_IRATEML),           // format:UL, type:U32, label:Расход, tooltip:Целочисленный расход, мл/мин, units:мл/мин
     PREV_LONG_MEMBER(IREG_ITOTALML),          // format:UL, type:U32, label:Объём, tooltip:Целочисленный объём, units:мл
     PREV_LONG_MEMBER(IREG_IGTOTALML),         // format:UL, type:U32, label:Общий, tooltip:Целочисленный накопленный объём, units:мл
@@ -47,14 +47,14 @@ enum
 // IREG_STATUS bits
 enum
 {
-    FSTATUS_ACCESERROR, // label:Ошибка доступа
-    FSTATUS_FLOW,       // label:Поток
-    FSTATUS_RATEHIGH,   // label:Уставка - Расход+
-    FSTATUS_RATELOW,    // label:Уставка - Расход-
-    FSTATUS_HIGHFREQ,   // label:Верх.частота
-    FSTATUS_LOWFREQ,    // label:Ниж.частота
-    FSTATUS_DUTY,       // label:Скважность
-    FSTATUS_FAULT       // label:Неисправность
+    FSTATUS_ACCESERROR, // label:Ошибка доступа, group:state, color:red
+    FSTATUS_FLOW,       // label:Поток, group:state
+    FSTATUS_RATEHIGH,   // label:Уставка - Расход+, group:state
+    FSTATUS_RATELOW,    // label:Уставка - Расход-, group:state
+    FSTATUS_HIGHFREQ,   // label:ФНЧ, group:filter, color:yellow
+    FSTATUS_LOWFREQ,    // label:ФВЧ, group:filter, color:yellow
+    FSTATUS_DUTY,       // label:Заполнение, group:filter, color:yellow
+    FSTATUS_FAULT       // label:Неисправность, group:state
 };
 
 // holding registers
@@ -62,33 +62,33 @@ enum
 {
     HREG_CONTROL,                                 // format:U, type:U16, label:Управление, group:system
     HREG_PASSWORD,                                // format:UL, type:U32, label:Пароль, group:system
-    PREV_LONG_MEMBER(HREG_serial_number),         // format:UL, type:U32, values:000000 … 999999, label:Серийный N, tooltip:Серийный номер устройства, group:meter, pass:METER
-    PREV_LONG_MEMBER(HREG_units_time_base),       // format:U, type:ENUM, values:0 - Секунда, 1 - Минута, 2 - Час, label:База времени, tooltip:База времени расхода, group:units, pass:SYSTEM
-    HREG_units_rate,                              // format:U, type:ENUM, values:0 - Миллилитр, 1 - Литр, 2 - Метр кубический, label:Ед. расхода, group:units, pass:SYSTEM
-    HREG_units_total,                             // format:U, type:ENUM, values:0 - Миллилитр, 1 - Литр, 2 - Метр кубический, label:Ед. объёма, group:units, pass:SYSTEM
-    HREG_aout_parameter,                          // format:U, type:ENUM, values:0 - Расход, 1 - Объём, 2 - Общий объём, label:AO параметр, tooltip:Переменная аналогового выхода, group:aout, pass:SYSTEM
-    HREG_aout_treshold_4ma,                       // format:F, type:FLOAT, label:AO порог 4мА, tooltip:Нижний порог аналогового выхода, group:aout, pass:SYSTEM
-    PREV_LONG_MEMBER(HREG_aout_treshold_20ma),    // format:F, type:FLOAT, label:AO порог 20мА, tooltip:Верхний порог аналогового выхода, group:aout, pass:SYSTEM
-    PREV_LONG_MEMBER(HREG_aout_calibration_low),  // format:F, type:FLOAT, label:AO калибровка мин, tooltip:Нижнее калибровочное значение АВ, group:aout, pass:SERVICE
-    PREV_LONG_MEMBER(HREG_aout_calibration_high), // format:F, type:FLOAT, label:AO калибровка макс, tooltip:Верхнее калибровочное значение АВ, group:aout, pass:SERVICE
-    PREV_LONG_MEMBER(HREG_rate_damping),          // format:U, type:U8, values:0 … 99, label:Демпфирование, tooltip:Постоянная времени демпфирования расхода, с, group:sensor, pass:SYSTEM
-    HREG_rate_averaging,                          // format:U, type:U8, values:1 … 255, label:Усреднение, tooltip:Количество импульсов для усреднения, group:sensor, pass:SYSTEM
-    HREG_input_sens,                              // format:U, type:ENUM, values:0 - 40, 1 - 20, 2 - 10, 3 - 5, label:Чувствительность, tooltip:Чувствительность по входу, мВ, group:sensor, pass:SYSTEM
-    HREG_sensor_filter_freq_high,                 // format:U, type:U16, values:0 … 9999, label:ФВЧ, tooltip:Частота среза ФВЧ, units:Гц, group:sensor, pass:SYSTEM
-    HREG_sensor_filter_freq_low,                  // format:U, type:U16, values:0 … 9999, label:ФНЧ, tooltip:Частота среза ФНЧ, units:Гц, group:sensor, pass:SYSTEM
-    HREG_sensor_filter_duty,                      // format:U, type:U8, values:0 … 100, label:Скважность, tooltip:Q коэф.заполнения, %, group:sensor, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_units_time_base),       // format:U, type:ENUM, values:0 - Секунда, 1 - Минута, 2 - Час, units:source_rate, label:Время, tooltip:База времени расхода, group:units, pass:SYSTEM
+    HREG_units_rate,                              // format:U, type:ENUM, values:0 - Миллилитр, 1 - Литр, 2 - Метр кубический, units:source_rate, label:Расход, tooltip:Единицы расхода,group:units, pass:SYSTEM
+    HREG_units_total,                             // format:U, type:ENUM, values:0 - Миллилитр, 1 - Литр, 2 - Метр кубический, units:source_total, label:Объём, tooltip:Единицы объёма ,group:units, pass:SYSTEM
+    HREG_aout_parameter,                          // format:U, type:ENUM, values:0 - Расход, 1 - Объём, 2 - Общий объём, label:Параметр, tooltip:Переменная аналогового выхода, group:aout, pass:SYSTEM
+    HREG_aout_treshold_4ma,                       // format:F, type:FLOAT, label:Порог 4мА, tooltip:Нижний порог аналогового выхода, group:aout, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_aout_treshold_20ma),    // format:F, type:FLOAT, label:Порог 20мА, tooltip:Верхний порог аналогового выхода, group:aout, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_aout_calibration_low),  // format:F, type:FLOAT, label:Минимум, tooltip:Нижнее калибровочное значение, units:мА, group:aout, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_aout_calibration_high), // format:F, type:FLOAT, label:Максимум, tooltip:Верхнее калибровочное значение, units:мА, group:aout, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_rate_damping),          // format:U, type:U8, values:0 … 99, label:Демпфер, tooltip:Постоянная времени демпфирования расхода, с, group:sensor, pass:SYSTEM
+    HREG_rate_averaging,                          // format:U, type:U8, values:1 … 255, label:Усреднение, tooltip:Количество импульсов для усреднения, units:с, group:sensor, pass:SYSTEM
+    HREG_input_sens,                              // format:U, type:ENUM, values:0 - 25, 1 - 50, 2 - 100, 3 - 200, label:Чувствительность, tooltip:Чувствительность сенсора, units:%, group:sensor, pass:SYSTEM
+    HREG_sensor_filter_freq_high,                 // format:U, type:U16, values:0 … 9999, label:ФВЧ, tooltip:Частота среза ФВЧ, units:Гц, group:sensor, units:Гц, pass:SYSTEM
+    HREG_sensor_filter_freq_low,                  // format:U, type:U16, values:0 … 9999, label:ФНЧ, tooltip:Частота среза ФНЧ, units:Гц, group:sensor, units:Гц, pass:SYSTEM
+    HREG_sensor_filter_duty,                      // format:U, type:U8, values:0 … 100, label:Заполнение, tooltip:Q коэф.заполнения, units:%, group:sensor, pass:SYSTEM
     HREG_interfaceRS485_slave_address,            // format:U, type:U8, values:1 … 247, label:Адрес, group:interface, pass:SYSTEM
     HREG_interfaceRS485_baudrate,                 // format:U, type:ENUM, values:0 - 1200, 1 - 2400, 2 - 4800, 3 - 9600, 4 - 14400, 5 - 19200, 6 - 28800, 7 - 38400, 8 - 57600, 9 - 115200, label:Скорость, group:interface, pass:SYSTEM
     HREG_interfaceRS485_parity,                   // format:U, type:ENUM, values:0 - None, 1 - Even, 2 - Odd, label:Чётность, group:interface, pass:SYSTEM
-    HREG_interfaceRS485_stopbits,                 // format:U, type:BOOL, values:0 - 1, 1 - 2, label:Стоп-биты, group:interface, pass:SYSTEM
-    HREG_interfaceRS485_delay,                    // format:U, type:U8, values:0 … 255, label:Задержка ответа, tooltip:Задержка ответа, мс, group:interface, pass:SYSTEM
-    HREG_interfaceRS485_mode,                     // format:U, type:ENUM, values:0 - RS-485, 1 - Норм. импульс, 2 - Расход вне диапазона, label:Режим выхода, group:interface, pass:SYSTEM
-    HREG_setpoint_qmax,                           // format:F, type:FLOAT, label:Qmax, tooltip:Уставка максимального расхода, units:л/м, group:setpoint, pass:SYSTEM
-    PREV_LONG_MEMBER(HREG_setpoint_qmin),         // format:F, type:FLOAT, label:Qmin, tooltip:Уставка минимального расхода, units:л/м, group:setpoint, pass:SYSTEM
+    HREG_interfaceRS485_stopbits,                 // format:U, type:BOOL, values:0 - 1, 1 - 2, label:Стоп-бит, group:interface, pass:SYSTEM
+    HREG_interfaceRS485_delay,                    // format:U, type:U8, values:0 … 255, label:Задержка, tooltip:Задержка ответа, units:мс, group:interface, pass:SYSTEM
+    HREG_interfaceRS485_mode,                     // format:U, type:ENUM, values:0 - RS-485, 1 - Норм. импульс, 2 - Расход вне диапазона, label:Режим, group:interface, pass:SYSTEM
+    HREG_setpoint_qmax,                           // format:F, type:FLOAT, label:Qmax, tooltip:Уставка максимального расхода, units:rate, group:setpoint, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_setpoint_qmin),         // format:F, type:FLOAT, label:Qmin, tooltip:Уставка минимального расхода, units:rate, group:setpoint, pass:SYSTEM
     PREV_LONG_MEMBER(HREG_scaled_pulse),          // format:F, type:FLOAT, label:Цена импульса, tooltip:Цена нормируемого импульса, group:setpoint, pass:SYSTEM
     PREV_LONG_MEMBER(HREG_multiplier_parameter),  // format:U, type:BOOL, values:0 - K-фактор, 1 - Цена импульса, label:Тип, tooltip:Тип множителя расхода, group:meter, pass:METER
     HREG_multiplier_units,                        // format:U, type:ENUM, values:0 - Миллилитр, 1 - Литр, 2 - Метр кубический, label:Единицы, tooltip:Единицы измерения множителя расхода, group:meter, pass:METER
     HREG_meter_correction,                        // format:F, type:FLOAT, label:Поправка, tooltip:Поправочный коэффициент множителя, group:meter, pass:METER
+    PREV_LONG_MEMBER(HREG_serial_number),         // format:UL, type:U32, values:000000 … 999999, label:Серийный N, tooltip:Серийный номер устройства, group:meter, pass:METER
     PREV_LONG_MEMBER(HREG_LPF1),                  // format:F, type:FLOAT, label:Частота1, tooltip:Частота точки линеаризации 1, units:Гц, group:linearisation, pass:METER
     PREV_LONG_MEMBER(HREG_LPF2),                  // format:F, type:FLOAT, label:Частота2, units:Гц, group:linearisation, pass:METER
     PREV_LONG_MEMBER(HREG_LPF3),                  // format:F, type:FLOAT, label:Частота3, units:Гц, group:linearisation, pass:METER
@@ -116,13 +116,16 @@ enum
 enum
 {
     EMPTY,
-    HCTRL_SYSTEM_WRITE,  // password SYSTEM
-    HCTRL_METER_WRITE,   // password METER
-    HCTRL_TOTAL_RESET,   // password SYSTEM
-    HCTRL_GTOTAL_RESET,  // password SYSTEM
-    HCTRL_SERVICE_RESET, // password SERVICE
-    HCTRL_ALL_READ,      // read back
-    HCTRL_DEFAULT,       // password SERIVCE - возврат заводских настроек
+    HCTRL_SYSTEM_WRITE,         // password SYSTEM
+    HCTRL_METER_WRITE,          // password METER
+    HCTRL_TOTAL_RESET,          // password SYSTEM
+    HCTRL_GTOTAL_RESET,         // password SYSTEM
+    HCTRL_SERVICE_RESET,        // password SERVICE
+    HCTRL_ALL_READ,             // read back
+    HCTRL_DEFAULT,              // password SERIVCE - возврат заводских настроек
+    HCTRL_AOUT_CALIBRATION_OFF, // password SYSTEM
+    HCTRL_AOUT_CALIBRATION_LOW, // password SYSTEM
+    HCTRL_AOUT_CALIBRATION_HIGH // password SYSTEM
 };
 /*----------------------------------------------------------------------------*/
 

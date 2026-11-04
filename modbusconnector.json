@@ -441,27 +441,9 @@
           "alarms": []
         },
         {
-          "name": "serial_number",
-          "kind": "holding_registers",
-          "address": 3,
-          "count": 2,
-          "unit_id": "",
-          "poll_ms": "",
-          "poll_enabled": true,
-          "format": "u32",
-          "order": "",
-          "scale": 1.0,
-          "offset": 0.0,
-          "unit": "",
-          "log": true,
-          "value_names": {},
-          "bitmask": false,
-          "alarms": []
-        },
-        {
           "name": "units_time_base",
           "kind": "holding_registers",
-          "address": 5,
+          "address": 3,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -479,7 +461,7 @@
         {
           "name": "units_rate",
           "kind": "holding_registers",
-          "address": 6,
+          "address": 4,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -497,7 +479,7 @@
         {
           "name": "units_total",
           "kind": "holding_registers",
-          "address": 7,
+          "address": 5,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -515,7 +497,7 @@
         {
           "name": "aout_parameter",
           "kind": "holding_registers",
-          "address": 8,
+          "address": 6,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -533,7 +515,7 @@
         {
           "name": "aout_treshold_4ma",
           "kind": "holding_registers",
-          "address": 9,
+          "address": 7,
           "count": 2,
           "unit_id": "",
           "poll_ms": "",
@@ -551,7 +533,7 @@
         {
           "name": "aout_treshold_20ma",
           "kind": "holding_registers",
-          "address": 11,
+          "address": 9,
           "count": 2,
           "unit_id": "",
           "poll_ms": "",
@@ -569,7 +551,7 @@
         {
           "name": "aout_calibration_low",
           "kind": "holding_registers",
-          "address": 13,
+          "address": 11,
           "count": 2,
           "unit_id": "",
           "poll_ms": "",
@@ -587,7 +569,7 @@
         {
           "name": "aout_calibration_high",
           "kind": "holding_registers",
-          "address": 15,
+          "address": 13,
           "count": 2,
           "unit_id": "",
           "poll_ms": "",
@@ -605,7 +587,7 @@
         {
           "name": "rate_damping",
           "kind": "holding_registers",
-          "address": 17,
+          "address": 15,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -623,7 +605,7 @@
         {
           "name": "rate_averaging",
           "kind": "holding_registers",
-          "address": 18,
+          "address": 16,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -641,7 +623,7 @@
         {
           "name": "input_sens",
           "kind": "holding_registers",
-          "address": 19,
+          "address": 17,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -659,7 +641,7 @@
         {
           "name": "sensor_filter_freq_high",
           "kind": "holding_registers",
-          "address": 20,
+          "address": 18,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -677,7 +659,7 @@
         {
           "name": "sensor_filter_freq_low",
           "kind": "holding_registers",
-          "address": 21,
+          "address": 19,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -695,7 +677,7 @@
         {
           "name": "sensor_filter_duty",
           "kind": "holding_registers",
-          "address": 22,
+          "address": 20,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -713,7 +695,7 @@
         {
           "name": "interfaceRS485_slave_address",
           "kind": "holding_registers",
-          "address": 23,
+          "address": 21,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -731,7 +713,7 @@
         {
           "name": "interfaceRS485_baudrate",
           "kind": "holding_registers",
-          "address": 24,
+          "address": 22,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -749,7 +731,7 @@
         {
           "name": "interfaceRS485_parity",
           "kind": "holding_registers",
-          "address": 25,
+          "address": 23,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -767,7 +749,7 @@
         {
           "name": "interfaceRS485_stopbits",
           "kind": "holding_registers",
-          "address": 26,
+          "address": 24,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -785,7 +767,7 @@
         {
           "name": "interfaceRS485_delay",
           "kind": "holding_registers",
-          "address": 27,
+          "address": 25,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -803,7 +785,7 @@
         {
           "name": "interfaceRS485_mode",
           "kind": "holding_registers",
-          "address": 28,
+          "address": 26,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -821,7 +803,7 @@
         {
           "name": "setpoint_qmax",
           "kind": "holding_registers",
-          "address": 29,
+          "address": 27,
           "count": 2,
           "unit_id": "",
           "poll_ms": "",
@@ -839,7 +821,7 @@
         {
           "name": "setpoint_qmin",
           "kind": "holding_registers",
-          "address": 31,
+          "address": 29,
           "count": 2,
           "unit_id": "",
           "poll_ms": "",
@@ -857,7 +839,7 @@
         {
           "name": "scaled_pulse",
           "kind": "holding_registers",
-          "address": 33,
+          "address": 31,
           "count": 2,
           "unit_id": "",
           "poll_ms": "",
@@ -875,7 +857,7 @@
         {
           "name": "multiplier_parameter",
           "kind": "holding_registers",
-          "address": 35,
+          "address": 33,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -893,7 +875,7 @@
         {
           "name": "multiplier_units",
           "kind": "holding_registers",
-          "address": 36,
+          "address": 34,
           "count": 1,
           "unit_id": "",
           "poll_ms": "",
@@ -911,12 +893,30 @@
         {
           "name": "meter_correction",
           "kind": "holding_registers",
-          "address": 37,
+          "address": 35,
           "count": 2,
           "unit_id": "",
           "poll_ms": "",
           "poll_enabled": true,
           "format": "f32",
+          "order": "",
+          "scale": 1.0,
+          "offset": 0.0,
+          "unit": "",
+          "log": true,
+          "value_names": {},
+          "bitmask": false,
+          "alarms": []
+        },
+        {
+          "name": "serial_number",
+          "kind": "holding_registers",
+          "address": 37,
+          "count": 2,
+          "unit_id": "",
+          "poll_ms": "",
+          "poll_enabled": true,
+          "format": "u32",
           "order": "",
           "scale": 1.0,
           "offset": 0.0,

@@ -110,7 +110,8 @@ void timer_100ms_callback(void)
     // GPIO_SetBits(LED2_GPIO_PORT, LED2_GPIO_PIN);
     if (lpoints_count >= 2)
     {
-        kf_value = g_settings.meter_correction * interpolationConstrainedSpline(lpoint_forward_frequency, lpoint_forward_value, lpoints_count, frequency, 1); // 690 us
+        // kf_value = g_settings.meter_correction * interpolationConstrainedSpline(lpoint_forward_frequency, lpoint_forward_value, lpoints_count, frequency, 1); // 690 us
+        kf_value = g_settings.meter_correction * interpolationCatmullSpline(lpoint_forward_frequency, lpoint_forward_value, lpoints_count, frequency, 1); // 690 us
     }
     else if (lpoints_count == 1)
     {

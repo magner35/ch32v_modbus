@@ -95,19 +95,23 @@ static float catmullSlope(float const x[], float const y[], int n, int i)
 
 float interpolationCatmullSpline(float const xValues[], float const yValues[], int numValues, float pointX, bool trim)
 {
-    if (trim)
+    /* Вне таблицы — линейная экстраполяция по крайнему отрезку (как в
+     * interpolationConstrainedSpline): компактная замена библиотечного
+     * interpolationLinear, который вернулся бы в прошивку (+400 Б).
+     * Параметр trim сохранён в сигнатуре для совместимости, игнорируется. */
+    (void)trim;
+    if (numValues < 2)
+        return yValues[0]; /* вырожденная таблица */
+    if (pointX <= xValues[0] || pointX >= xValues[numValues - 1])
     {
         if (pointX <= xValues[0])
-            return yValues[0];
-        if (pointX >= xValues[numValues - 1])
-            return yValues[numValues - 1];
-    }
-    else
-    {
-        if (pointX <= xValues[0])
-            return interpolationLinear(xValues, yValues, numValues, pointX, false);
-        if (pointX >= xValues[numValues - 1])
-            return interpolationLinear(xValues, yValues, numValues, pointX, false);
+        {
+            float k = (yValues[1] - yValues[0]) / (xValues[1] - xValues[0]);
+            return yValues[0] + k * (pointX - xValues[0]);
+        }
+        int j = numValues - 1;
+        float k = (yValues[j] - yValues[j - 1]) / (xValues[j] - xValues[j - 1]);
+        return yValues[j] + k * (pointX - xValues[j]);
     }
 
     int i = 0;
@@ -137,7 +141,13 @@ float interpolationCatmullSpline(float const xValues[], float const yValues[], i
 
     float m0;
     float m1;
-    if (i == 0)
+    if (numValues == 2)
+    {
+        /* двух точкам нечего сглаживать: оба наклона = наклон отрезка
+         * (ветка i==0 ниже читала бы xValues[2] за границей массива) */
+        m0 = m1 = (yValues[1] - yValues[0]) / (xValues[1] - xValues[0]);
+    }
+    else if (i == 0)
     {
         m0 = (yValues[1] - yValues[0]) / (xValues[1] - xValues[0]);
         m1 = (yValues[2] - yValues[0]) / (xValues[2] - xValues[0]);
