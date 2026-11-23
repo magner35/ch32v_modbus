@@ -82,10 +82,10 @@ enum
     HREG_interfaceRS485_stopbits,                 // format:U, type:BOOL, values:0 - 1, 1 - 2, label:Стоп-бит, group:interface, pass:SYSTEM
     HREG_interfaceRS485_delay,                    // format:U, type:U8, values:0 … 255, label:Задержка, tooltip:Задержка ответа, units:мс, group:interface, pass:SYSTEM
     HREG_interfaceRS485_mode,                     // format:U, type:ENUM, values:0 - RS-485, 1 - Норм. импульс, 2 - Расход вне диапазона, label:Режим, group:interface, pass:SYSTEM
-    HREG_setpoint_qmax,                           // format:F, type:FLOAT, label:Qmax, tooltip:Уставка максимального расхода, units:rate, group:setpoint, pass:SYSTEM
-    PREV_LONG_MEMBER(HREG_setpoint_qmin),         // format:F, type:FLOAT, label:Qmin, tooltip:Уставка минимального расхода, units:rate, group:setpoint, pass:SYSTEM
-    PREV_LONG_MEMBER(HREG_scaled_pulse),          // format:F, type:FLOAT, label:Цена импульса, tooltip:Цена нормируемого импульса, group:setpoint, pass:SYSTEM
-    PREV_LONG_MEMBER(HREG_multiplier_parameter),  // format:U, type:BOOL, values:0 - K-фактор, 1 - Цена импульса, label:Тип, tooltip:Тип множителя расхода, group:meter, pass:METER
+    HREG_setpoint_qmax,                           // format:F, type:FLOAT, label:Расход max, tooltip:Уставка максимального расхода, group:setpoint, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_setpoint_qmin),         // format:F, type:FLOAT, label:Расход min, tooltip:Уставка минимального расхода, group:setpoint, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_scaled_pulse),          // format:F, type:FLOAT, label:Импульс, tooltip:Цена нормируемого импульса, group:setpoint, pass:SYSTEM
+    PREV_LONG_MEMBER(HREG_multiplier_parameter),  // format:U, type:BOOL, values:0 - K-фактор, 1 - Цена импульса, label:Множитель, tooltip:Тип множителя расхода, group:meter, pass:METER
     HREG_multiplier_units,                        // format:U, type:ENUM, values:0 - Миллилитр, 1 - Литр, 2 - Метр кубический, label:Единицы, tooltip:Единицы измерения множителя расхода, group:meter, pass:METER
     HREG_meter_correction,                        // format:F, type:FLOAT, label:Поправка, tooltip:Поправочный коэффициент множителя, group:meter, pass:METER
     PREV_LONG_MEMBER(HREG_serial_number),         // format:UL, type:U32, values:000000 … 999999, label:Серийный N, tooltip:Серийный номер устройства, group:meter, pass:METER
