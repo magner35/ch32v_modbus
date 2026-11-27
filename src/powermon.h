@@ -14,7 +14,7 @@
  * Прибор питается от 5 В → MODE7: спад 4.2 В, восстановление 4.4 В —
  * с запасом от номинала, при спаде до минимума записи flash (2.7 В)
  * остаётся более миллисекунды. При переходе на рельсу 3.3 В ставить MODE1. */
-#define POWERMON_PVD_LEVEL PWR_PVDLevel_MODE7
+#define POWERMON_PVD_LEVEL PWR_PVDLevel_3
 
 extern volatile uint8_t powermon_fail_events; /* входы в аварию в этой сессии */
 extern volatile uint8_t powermon_debug;       /* биты-источники аварии */

@@ -35,8 +35,8 @@ void powermon_init_SPL(void)
     EXTI_InitTypeDef EXTI_InitStructure = {0};
     NVIC_InitTypeDef NVIC_InitStructure = {0};
 
-    RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_AFIO, ENABLE);
+    RCC_PB1PeriphClockCmd(RCC_PB1Periph_PWR, ENABLE);
+    RCC_PB2PeriphClockCmd(RCC_PB2Periph_AFIO, ENABLE);
 
     PWR_PVDLevelConfig(POWERMON_PVD_LEVEL);
     PWR_PVDCmd(ENABLE);
@@ -65,8 +65,8 @@ void powermon_init_SPL(void)
 void powermon_init(void)
 {
     /* тактирование PWR (APB1) и AFIO (APB2) */
-    RCC->APB1PCENR |= RCC_APB1Periph_PWR;
-    RCC->APB2PCENR |= RCC_APB2Periph_AFIO;
+    RCC->PB1PCENR |= RCC_PB1Periph_PWR;
+    RCC->PB2PCENR |= RCC_PB2Periph_AFIO;
 
     /* PVD: порог POWERMON_PVD_LEVEL (PLS[2:0], биты 7:5) + включение PVDE */
     PWR->CTLR = (PWR->CTLR & ~((uint32_t)PWR_CTLR_PLS)) | POWERMON_PVD_LEVEL | PWR_CTLR_PVDE;

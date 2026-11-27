@@ -4,10 +4,10 @@
 
   pio run -e <env> -t upload_keep   — прошивка БЕЗ полного стирания flash:
                                       пользовательский регион (журнал критических
-                                      данных 0x08003C00, будущие настройки) сохраняется.
+                                      данных 0x0800F000, будущие настройки) сохраняется.
                                       Границу региона защищает линкер
                                       (board_upload.maximum_size = 15360).
-  pio run -e <env> -t journal_dump  — показать страницу журнала (0x08003C00).
+  pio run -e <env> -t journal_dump  — показать страницу журнала (0x0800F000).
 
 Обычная цель `upload` тоже не стирает регион (wlink flash без -e стирает
 только записываемые страницы), но upload_keep дополнительно печатает
@@ -24,7 +24,7 @@ wlink = os.path.join(pkg_dir, "wlink.exe" if os.name == "nt" else "wlink")
 
 firmware_elf = os.path.join(env.subst("$BUILD_DIR"), "firmware.elf")
 
-USER_REGION_ADDR = 0x08003C00
+USER_REGION_ADDR = 0x0800F000
 USER_REGION_SIZE = 1024
 
 env.AddPlatformTarget(

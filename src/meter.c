@@ -232,14 +232,14 @@ void BoardTimer2Init_SPL(void)
     NVIC_InitTypeDef NVIC_InitStruct = {0};
 
     /* 1. Тактирование GPIOC/AFIO и TIM2 */
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOC | RCC_APB2Periph_AFIO, ENABLE);
-    RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM2, ENABLE);
+    RCC_PB2PeriphClockCmd(RCC_PB2Periph_GPIOC | RCC_PB2Periph_AFIO, ENABLE);
+    RCC_PB1PeriphClockCmd(RCC_PB1Periph_TIM2, ENABLE);
 
     /* 2. PC1 → вход с подтяжкой (TIM2_CH1/TI1 при полном ремапе) */
     GPIO_PinRemapConfig(GPIO_FullRemap_TIM2, ENABLE);
     GPIO_InitStruct.GPIO_Pin = GPIO_Pin_1;
     GPIO_InitStruct.GPIO_Mode = GPIO_Mode_IPU;
-    GPIO_InitStruct.GPIO_Speed = GPIO_Speed_50MHz;
+    GPIO_InitStruct.GPIO_Speed = GPIO_Speed_30MHz;
     GPIO_Init(GPIOC, &GPIO_InitStruct);
 
     /* 3. TimeBase: PSC=0 → 48 МГц, ARR=0xFFFF */
@@ -292,8 +292,8 @@ void BoardTimer2Init_SPL(void)
 void BoardTimer2Init(void)
 {
     /* 1. Тактирование TIM2 (APB1), GPIOC (APB2) и AFIO (ремап) */
-    RCC->APB1PCENR |= RCC_APB1Periph_TIM2;
-    RCC->APB2PCENR |= RCC_APB2Periph_GPIOC | RCC_APB2Periph_AFIO;
+    RCC->PB1PCENR |= RCC_PB1Periph_TIM2;
+    RCC->PB2PCENR |= RCC_PB2Periph_GPIOC | RCC_PB2Periph_AFIO;
 
     /* 2. PC1 → вход с подтяжкой вверх: CNF=10, MODE=00, ODR=1 */
     GPIOC->CFGLR = (GPIOC->CFGLR & ~((uint32_t)0xFu << 4)) | (0x8u << 4);

@@ -33,11 +33,11 @@ void ModBus_UART_Initialise_SPL(void)
 
     GPIO_InitTypeDef GPIO_InitStructure = {0};
 
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOD, ENABLE);
+    RCC_PB2PeriphClockCmd(RCC_PB2Periph_GPIOD, ENABLE);
 
     /* USART1 TX-->D.5   RX-->D.6 */
     GPIO_InitStructure.GPIO_Pin = GPIO_Pin_5;
-    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
+    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_30MHz;
     GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF_PP;
     GPIO_Init(GPIOD, &GPIO_InitStructure);
     GPIO_InitStructure.GPIO_Pin = GPIO_Pin_6;
@@ -47,7 +47,7 @@ void ModBus_UART_Initialise_SPL(void)
     USART_InitTypeDef USART_InitStructure = {0};
     NVIC_InitTypeDef NVIC_InitStructure = {0};
 
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_USART1, ENABLE);
+    RCC_PB2PeriphClockCmd(RCC_PB2Periph_USART1, ENABLE);
 
     USART_InitStructure.USART_BaudRate = baud;
     USART_InitStructure.USART_WordLength = word_length;
@@ -70,7 +70,7 @@ void ModBus_UART_Initialise_SPL(void)
     // Serial port enable output
     GPIO_InitStructure.GPIO_Pin = RS485_DE_GPIO_PIN;
     GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
-    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
+    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_30MHz;
     GPIO_Init(RS485_DE_GPIO_PORT, &GPIO_InitStructure);
 
     USART_Cmd(USART1, ENABLE);
@@ -101,15 +101,20 @@ void ModBus_UART_Initialise(void)
     }
     uint16_t ctlr2 = (g_settings.interfaceRS485_stopbits) ? USART_StopBits_2 : 0;
 
-    /* Тактирование: GPIOD/GPIOC (APB2), USART1 (APB2) */
-    RCC->APB2PCENR |= RCC_APB2Periph_GPIOD | RCC_APB2Periph_GPIOC | RCC_APB2Periph_USART1;
+    /* Тактирование: GPIOD/GPIOC/AFIO (APB2), USART1 (APB2) */
+    RCC->PB2PCENR |= RCC_PB2Periph_GPIOD | RCC_PB2Periph_GPIOC |
+                     RCC_PB2Periph_AFIO | RCC_PB2Periph_USART1;
 
-    /* PD5 (TX) — альтернативная функция push-pull: CNF=10,MODE=11 (50 МГц)
+    /* USART1 на PD5(TX)/PD6(RX) — маппинг по умолчанию (USART1_RM=0000),
+     * поле явно сбрасываем на случай чужой записи в PCFR1. DE — PC3. */
+    AFIO->PCFR1 &= ~AFIO_PCFR1_USART1_REMAP;
+
+    /* PD5 (TX) — альтернативная функция push-pull: CNF=10,MODE=01
      * PD6 (RX) — вход плавающий: CNF=01,MODE=00
-     * PC3 (DE) — выход push-pull 50 МГц: CNF=00,MODE=11 */
-    GPIOD->CFGLR = (GPIOD->CFGLR & ~((uint32_t)0xFu << 20)) | (0xBu << 20);
+     * PC3 (DE) — выход push-pull: CNF=00,MODE=01 */
+    GPIOD->CFGLR = (GPIOD->CFGLR & ~((uint32_t)0xFu << 20)) | (0x9u << 20);
     GPIOD->CFGLR = (GPIOD->CFGLR & ~((uint32_t)0xFu << 24)) | (0x4u << 24);
-    GPIOC->CFGLR = (GPIOC->CFGLR & ~((uint32_t)0xFu << 12)) | (0x3u << 12);
+    GPIOC->CFGLR = (GPIOC->CFGLR & ~((uint32_t)0xFu << 12)) | (0x1u << 12);
     set_rs485_de_disable(); /* приём по умолчанию */
 
     /* USART1: PCLK2 = SystemCoreClock (48 МГц) */
