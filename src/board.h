@@ -5,7 +5,7 @@
 
 // Output signal
 #define LED1_GPIO_PORT (GPIOD)
-#define LED1_GPIO_PIN (GPIO_Pin_3)
+#define LED1_GPIO_PIN (GPIO_Pin_0)
 
 #define LED2_GPIO_PORT (GPIOD)
 #define LED2_GPIO_PIN (GPIO_Pin_2)

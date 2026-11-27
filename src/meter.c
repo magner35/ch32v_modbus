@@ -1,4 +1,5 @@
 /*
+
  * Created on Wed Sep 16 2026
  *
  * Copyright (c) 2026 by magner mr.jaedong@gmail.com
@@ -220,10 +221,93 @@ void timer_10ms_callback(void)
     GEN_OUT_PORT->OUTDR ^= GEN_OUT_PIN;
 }
 
-/* Инициализация TIM2 Input Capture на SPL (вход PD4, маппинг по умолчанию
- * TIM2_RM=000 — см. таблицу 7-9-1 RM V00X). Прежняя регистровая версия —
- * BoardTimer2Init_REG, для справки/отката, не линкуется. */
+/* ── Вариант Б: вход импульсов через ADC + аналоговый сторож (AWD) ──
+ * Сигнал с PGA x32 (0..VDD) оцифровывается непрерывно на канале 7 (PD4);
+ * AWD — аппаратный оконный компаратор с ПРОГРАММИРУЕМЫМИ порогами:
+ * событие возникает при выходе выборки за окно [Low..High].
+ * Динамическим переключением окна после каждого фронта получаем
+ * триггер с гистерезисом ~0.66 В (против ~0.3 В у ножки) — дребезг
+ * затянутых фронтов подавляется по построению, без IC-фильтра.
+ * Метки времени — TIM2 (24 МГц, PB1), переполнения считает Update-IRQ.
+ * Пороги в кодах 12-битного АЦП (VREF = VDD). */
+// #define PULSE_AWD_HIGH 2460 /* ~60 % VDD ≈ 1.98 В */
+// #define PULSE_AWD_LOW  1640 /* ~40 % VDD ≈ 1.32 В */
+#define PULSE_AWD_HIGH 400 /* ~60 % VDD ≈ 1.98 В */
+#define PULSE_AWD_LOW  20 /* ~40 % VDD ≈ 1.32 В */
+static volatile uint8_t pulse_level = 0; /* 0 — низкий, 1 — высокий */
+
+static void pulse_watch_rising(void)
+{
+    /* окно [0 .. HIGH]: событие только при выборке > HIGH */
+    ADC_AnalogWatchdogThresholdsConfig(ADC1, PULSE_AWD_HIGH, 0);
+}
+
+static void pulse_watch_falling(void)
+{
+    /* окно [LOW .. 4095]: событие только при выборке < LOW */
+    ADC_AnalogWatchdogThresholdsConfig(ADC1, 4095, PULSE_AWD_LOW);
+}
+
+/* Вариант Б: TIM2 — таймбаза 48 МГц (переполнения считает Update-IRQ),
+ * фронты импульсов детектирует AWD АЦП по PD4 (см. ADC1_IRQHandler).
+ * Прежний захват на SPL сохранён как BoardTimer2Init_CAP — не линкуется. */
 void BoardTimer2Init(void)
+{
+    GPIO_InitTypeDef GPIO_InitStructure = {0};
+    ADC_InitTypeDef ADC_InitStructure = {0};
+    NVIC_InitTypeDef NVIC_InitStructure = {0};
+
+    /* ── TIM2: свободный счётчик 0..0xFFFF на 24 МГц ── */
+    RCC_PB1PeriphClockCmd(RCC_PB1Periph_TIM2, ENABLE);
+    TIM2->PSC = TIM_PRESCALER - 1;
+    TIM2->ATRLR = 0xFFFF;
+    TIM2->SWEVGR = TIM_UG;
+    TIM_ITConfig(TIM2, TIM_IT_Update, ENABLE);
+    NVIC_InitStructure.NVIC_IRQChannel = TIM2_IRQn;
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 1;
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 1;
+    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
+    NVIC_Init(&NVIC_InitStructure);
+    TIM_Cmd(TIM2, ENABLE);
+
+    /* ── АЦП: PD4 (канал 7) в аналоговом режиме, непрерывные конверсии ── */
+    RCC_PB2PeriphClockCmd(RCC_PB2Periph_GPIOD | RCC_PB2Periph_ADC1, ENABLE);
+    RCC_ADCCLKConfig(RCC_PCLK2_Div8); /* 48/8 = 6 МГц */
+
+    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_4;
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AIN;
+    GPIO_Init(GPIOD, &GPIO_InitStructure);
+
+    ADC_DeInit(ADC1);
+    ADC_InitStructure.ADC_ScanConvMode = DISABLE;
+    ADC_InitStructure.ADC_ContinuousConvMode = ENABLE;
+    ADC_InitStructure.ADC_ExternalTrigConv = ADC_ExternalTrigConv_None;
+    ADC_InitStructure.ADC_DataAlign = ADC_DataAlign_Right;
+    ADC_InitStructure.ADC_NbrOfChannel = 1;
+    ADC_Init(ADC1, &ADC_InitStructure);
+
+    ADC_RegularChannelConfig(ADC1, ADC_Channel_7, 1, ADC_SampleTime_CyclesMode7);
+
+    /* аналоговый сторож: аппаратно сравнивает каждую выборку с окном */
+    ADC_AnalogWatchdogCmd(ADC1, ADC_AnalogWatchdog_SingleRegEnable);
+    ADC_AnalogWatchdogSingleChannelConfig(ADC1, ADC_Channel_7);
+    pulse_level = 0;
+    pulse_watch_rising(); /* старт: ждём передний фронт */
+
+    ADC_ITConfig(ADC1, ADC_IT_AWD, ENABLE);
+    NVIC_InitStructure.NVIC_IRQChannel = ADC_IRQn;
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 1;
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 1;
+    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
+    NVIC_Init(&NVIC_InitStructure);
+
+    ADC_Cmd(ADC1, ENABLE);
+    ADC_SoftwareStartConvCmd(ADC1, ENABLE);
+}
+
+/* Прежний вариант: захват фронтов аппаратным IC (PD4, фильтр 0x0F).
+ * Для справки/отката — не линкуется. */
+void BoardTimer2Init_CAP(void)
 {
     // Инициализация TIM2 Input Capture (вход PC1, полный ремап TIM2)
     GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -251,12 +335,15 @@ void BoardTimer2Init(void)
     TIM_TimeBaseStruct.TIM_RepetitionCounter = 0;
     TIM_TimeBaseInit(TIM2, &TIM_TimeBaseStruct);
 
-    /* 4. CH1: Input Capture, TI1, rising edge, без делителя, фильтр N=8 */
+    /* 4. CH1: Input Capture, TI1, rising edge, без делителя.
+     *    Фильтр максимальный (ICF=1111: fS=fDTS/32, N=8 → ~10.7 мкс при
+     *    24 МГц PB1): сигнал с PGA x32 имеет затянутые фронты, дребезг
+     *    у порога Шмитта длится микросекунды — слабый фильтр пропускал */
     TIM_ICStruct.TIM_Channel = TIM_Channel_1;
     TIM_ICStruct.TIM_ICPolarity = TIM_ICPolarity_Rising;
     TIM_ICStruct.TIM_ICSelection = TIM_ICSelection_DirectTI; // CC1S = 01
     TIM_ICStruct.TIM_ICPrescaler = TIM_ICPSC_DIV1;
-    TIM_ICStruct.TIM_ICFilter = 0x04; // N=8, fS=fDTS/2
+    TIM_ICStruct.TIM_ICFilter = 0x0F;
     TIM_ICInit(TIM2, &TIM_ICStruct);
 
     /* 5. CH2: Input Capture, ТОЖЕ TI1 (cross-capture), falling edge */
@@ -264,7 +351,7 @@ void BoardTimer2Init(void)
     TIM_ICStruct.TIM_ICPolarity = TIM_ICPolarity_Falling;
     TIM_ICStruct.TIM_ICSelection = TIM_ICSelection_IndirectTI; // CC2S = 10 → TI1
     TIM_ICStruct.TIM_ICPrescaler = TIM_ICPSC_DIV1;
-    TIM_ICStruct.TIM_ICFilter = 0x04;
+    TIM_ICStruct.TIM_ICFilter = 0x0F;
     TIM_ICInit(TIM2, &TIM_ICStruct);
 
     /* 6. Разрешаем прерывания CC1, CC2, Update */
@@ -287,6 +374,8 @@ static volatile uint32_t overflow_cnt_rising = 0;
 static volatile uint32_t overflow_cnt_falling = 0;
 static volatile uint32_t last_period_ticks = 0;
 #define MAX_OVF_CNT 10000UL
+
+
 
 void TIM2_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
 void TIM2_IRQHandler(void)
@@ -351,5 +440,56 @@ void TIM2_IRQHandler(void)
         }
 
         TIM_ClearITPendingBit(TIM2, TIM_IT_CC2);
+    }
+}
+/*******************************************************************************
+ * @brief Вариант Б: фронт импульса по аналоговому сторожу АЦП.
+ *   Окно переключается после каждого события, поэтому прерывание — ровно
+ *   одно на фронт (сигнал между порогами внутри «мёртвой зоны»).
+ *   Логика периода/скважности/валидации идентична прежнему захвату.
+ ******************************************************************************/
+void ADC1_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));
+void ADC1_IRQHandler(void)
+{
+    if (ADC_GetITStatus(ADC1, ADC_IT_AWD) != RESET)
+    {
+        ADC_ClearITPendingBit(ADC1, ADC_IT_AWD);
+        uint16_t sample = ADC_GetConversionValue(ADC1);
+        uint16_t now = (uint16_t)TIM2->CNT;
+
+        if (!pulse_level && sample > PULSE_AWD_HIGH)
+        {
+            /* ── передний фронт ── */
+            last_period_ticks = overflow_cnt_rising * 0x10000UL + (uint32_t)(now - prev_rising);
+            overflow_cnt_rising = 0;
+            overflow_cnt_falling = 0;
+            prev_rising = now;
+            pulse_level = 1;
+            pulse_watch_falling();
+        }
+        else if (pulse_level && sample < PULSE_AWD_LOW)
+        {
+            /* ── задний фронт: валидация и накопление ── */
+            uint32_t period = last_period_ticks;
+            uint32_t pulse_ticks = overflow_cnt_rising * 0x10000UL + (uint32_t)(now - prev_rising);
+
+            uint8_t valid = 0;
+            if (period != 0)
+            {
+                if ((period >= PERIOD_MIN_TICKS) && (period <= PERIOD_MAX_TICKS))
+                {
+                    uint32_t p10 = pulse_ticks * 10UL;
+                    if ((p10 >= period) && (p10 <= period * DUTY_NUM_MAX))
+                        valid = 1;
+                }
+            }
+            if (valid)
+            {
+                valid_pulse_count++;
+                sum_period_ticks += period;
+            }
+            pulse_level = 0;
+            pulse_watch_rising();
+        }
     }
 }
