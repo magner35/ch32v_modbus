@@ -29,8 +29,9 @@ void PVD_IRQHandler(void)
     failed = now_failed;
 }
 
-/* Прежняя реализация на SPL — для справки/отката, в прошивку не линкуется. */
-void powermon_init_SPL(void)
+/* Инициализация PVD на SPL. Прежняя регистровая версия —
+ * powermon_init_REG, для справки/отката, не линкуется. */
+void powermon_init(void)
 {
     EXTI_InitTypeDef EXTI_InitStructure = {0};
     NVIC_InitTypeDef NVIC_InitStructure = {0};
@@ -59,10 +60,8 @@ void powermon_init_SPL(void)
         powermon_debug |= 0x01; /* диагностика: PVDO установлен при старте */
 }
 
-/* Инициализация PVD — прямые записи в регистры. Эквивалент
- * powermon_init_SPL, экономит ~250 Б flash (EXTI_Init, NVIC_Init,
- * PWR_*, RCC_APBxPeriphClockCmd). */
-void powermon_init(void)
+/* Прежняя регистровая реализация — для справки/отката, не линкуется. */
+void powermon_init_REG(void)
 {
     /* тактирование PWR (APB1) и AFIO (APB2) */
     RCC->PB1PCENR |= RCC_PB1Periph_PWR;

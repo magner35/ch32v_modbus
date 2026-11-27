@@ -27,6 +27,9 @@ int main(void)
     SystemCoreClockUpdate();
 
     BoardGpioInit();
+
+    OPA2_Init();
+
     BoardTimer2Init();
 
     // 1ms tick

@@ -17,7 +17,7 @@
 #include "powermon.h"
 
 /* ── Тайминги ── */
-#define TIM_CLK_HZ 48650000UL // ajust for HSI
+#define TIM_CLK_HZ 48000000UL // ajust for HSI
 #define TIM_PRESCALER 1       /* PSC=0 → 48 МГц */
 #define TIM_TICK_HZ (TIM_CLK_HZ / TIM_PRESCALER)
 
@@ -220,10 +220,10 @@ void timer_10ms_callback(void)
     GEN_OUT_PORT->OUTDR ^= GEN_OUT_PIN;
 }
 
-/* Прежняя реализация на SPL — оставлена для справки/отката, в прошивку
- * не линкуется (нет вызовов, --gc-sections убирает). Развернуть при
- * необходимости: заменить имя обратно и удалить регистровую версию. */
-void BoardTimer2Init_SPL(void)
+/* Инициализация TIM2 Input Capture на SPL (вход PD4, маппинг по умолчанию
+ * TIM2_RM=000 — см. таблицу 7-9-1 RM V00X). Прежняя регистровая версия —
+ * BoardTimer2Init_REG, для справки/отката, не линкуется. */
+void BoardTimer2Init(void)
 {
     // Инициализация TIM2 Input Capture (вход PC1, полный ремап TIM2)
     GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -231,16 +231,17 @@ void BoardTimer2Init_SPL(void)
     TIM_ICInitTypeDef TIM_ICStruct = {0};
     NVIC_InitTypeDef NVIC_InitStruct = {0};
 
-    /* 1. Тактирование GPIOC/AFIO и TIM2 */
-    RCC_PB2PeriphClockCmd(RCC_PB2Periph_GPIOC | RCC_PB2Periph_AFIO, ENABLE);
+    /* 1. Тактирование GPIOD/AFIO и TIM2 */
+    RCC_PB2PeriphClockCmd(RCC_PB2Periph_GPIOD | RCC_PB2Periph_AFIO, ENABLE);
     RCC_PB1PeriphClockCmd(RCC_PB1Periph_TIM2, ENABLE);
 
-    /* 2. PC1 → вход с подтяжкой (TIM2_CH1/TI1 при полном ремапе) */
-    GPIO_PinRemapConfig(GPIO_FullRemap_TIM2, ENABLE);
-    GPIO_InitStruct.GPIO_Pin = GPIO_Pin_1;
+    /* 2. PD4 → вход с подтяжкой (TIM2_CH1/TI1, маппинг по умолчанию).
+     * Ремап TIM2 явно сбрасываем — на случай посторонней записи в PCFR1 */
+    GPIO_PinRemapConfig(GPIO_FullRemap_TIM2, DISABLE);
+    GPIO_InitStruct.GPIO_Pin = GPIO_Pin_4;
     GPIO_InitStruct.GPIO_Mode = GPIO_Mode_IPU;
     GPIO_InitStruct.GPIO_Speed = GPIO_Speed_30MHz;
-    GPIO_Init(GPIOC, &GPIO_InitStruct);
+    GPIO_Init(GPIOD, &GPIO_InitStruct);
 
     /* 3. TimeBase: PSC=0 → 48 МГц, ARR=0xFFFF */
     TIM_TimeBaseStruct.TIM_Period = 0xFFFF;
@@ -278,54 +279,6 @@ void BoardTimer2Init_SPL(void)
 
     /* 8. Старт таймера */
     TIM_Cmd(TIM2, ENABLE);
-}
-
-/* Инициализация TIM2 Input Capture — прямые записи в регистры.
- * Эквивалент BoardTimer2Init_SPL. Экономит ~390 Б flash (TIM_ICInit,
- * TIM_SetICxPrescaler, GPIO_Init, TIM_TimeBaseInit, TIM_Cmd/ITConfig,
- * RCC_APBxPeriphClockCmd).
- * Вход импульсов — PC1 (TI1 при полном ремапе TIM2_RM=11): у этой партии
- * плат вывод PD4 физически недоступен. Кросс-захват не меняется: CH2 в
- * косвенном режиме берёт TI1 внутренне; задействованные каналы — только
- * CH1/CH2 (CH3/CH4 при полном ремапе уходят на PD6/PD5 — не включены,
- * с UART не конфликтуют). */
-void BoardTimer2Init(void)
-{
-    /* 1. Тактирование TIM2 (APB1), GPIOC (APB2) и AFIO (ремап) */
-    RCC->PB1PCENR |= RCC_PB1Periph_TIM2;
-    RCC->PB2PCENR |= RCC_PB2Periph_GPIOC | RCC_PB2Periph_AFIO;
-
-    /* 2. PC1 → вход с подтяжкой вверх: CNF=10, MODE=00, ODR=1 */
-    GPIOC->CFGLR = (GPIOC->CFGLR & ~((uint32_t)0xFu << 4)) | (0x8u << 4);
-    GPIOC->OUTDR |= GPIO_Pin_1;
-    /* Полный ремап TIM2: биты TIM2_RM[9:8] = 11 → TI1 приходит с PC1 */
-    AFIO->PCFR1 = (AFIO->PCFR1 & ~((uint32_t)0x3u << 8)) | (0x3u << 8);
-
-    /* 3. TimeBase: PSC=0 (48 МГц), ARR=0xFFFF, счёт вверх */
-    TIM2->PSC = TIM_PRESCALER - 1;
-    TIM2->ATRLR = 0xFFFF;
-    TIM2->SWEVGR = TIM_UG; /* перезагрузка прескалера */
-
-    /* 4. Захват: CH1 — TI1 по фронту (CC1S=01, IC1F=0100 → N=8),
-     *    CH2 — тот же TI1 по срезу (CC2S=10, IC2F=0100) */
-    TIM2->CHCTLR1 = (uint16_t)(TIM_IC2F_1 | TIM_IC2F_2 /* IC2F=0100 */ |
-                               (TIM_CC2S_1) /* CC2S=10, косвенно TI1 */ |
-                               TIM_IC1F_1 | TIM_IC1F_2 /* IC1F=0100 */ |
-                               TIM_CC1S_0); /* CC1S=01, напрямую TI1 */
-    /* полярность: CC1E=1/CC1P=0 (фронт), CC2E=1/CC2P=1 (срез) */
-    TIM2->CCER = (uint16_t)(TIM_CC1E | TIM_CC2E | TIM_CC2P);
-
-    /* 5. Прерывания: CC1, CC2, Update */
-    TIM2->DMAINTENR = TIM_UIE | TIM_CC1IE | TIM_CC2IE;
-
-    /* 6. NVIC: эквивалент NVIC_Init {preemption 1, sub 1} в группе 1:
-     * байт приоритета = (1<<7) | (1<<6) = 0xC0 */
-    NVIC_SetPriority(TIM2_IRQn, 0xC0);
-    NVIC_EnableIRQ(TIM2_IRQn);
-
-    /* 7. Сброс флагов и старт */
-    TIM2->INTFR = (uint16_t)~(TIM_IT_Update | TIM_IT_CC1 | TIM_IT_CC2);
-    TIM2->CTLR1 = TIM_CEN; /* счёт вверх (DIR=0 по умолчанию) */
 }
 
 /* ── Файл-скоуп переменные ISR ── */
