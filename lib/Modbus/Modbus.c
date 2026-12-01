@@ -374,10 +374,10 @@ void TxRTU(void)
 /******************************************************************************/
 
 /*
- * Function Name        : ProcessModbus
+ * Function Name        : processModbus
  * @How to use          : ModBus main core! Call this function into main!
  */
-void ProcessModbus(void)
+void processModbus(void)
 {
     if (Tx_State != RXTX_IDLE) // If answer is ready, send it!
     {
@@ -423,12 +423,12 @@ void ProcessModbus(void)
 /******************************************************************************/
 
 /*
- * Function Name        : InitModbus
+ * Function Name        : initModbus
  * @How to use          : ModBus slave initialize
  */
-void InitModbus(unsigned char ModbusSlaveAddress)
+void initModbus(unsigned char ModbusSlaveAddress)
 {
     MODBUS_SLAVE_ADDRESS = ModbusSlaveAddress;
-    ModBus_UART_Initialise();
+    modbusUART_Initialise();
 }
 /******************************************************************************/

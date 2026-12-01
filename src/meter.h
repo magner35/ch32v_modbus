@@ -10,8 +10,8 @@ extern uint64_t gtotalnl;          /* общий накопленный объё
 extern uint64_t impulses;          /* счётчик импульсов */
 extern uint16_t poweron_counter;   /* счётчик включений */
 
-void timer_100ms_callback(void);
-void timer_10ms_callback(void);
-void BoardTimer2Init(void);
+void timer100msCallback(void);
+void timer10msCallback(void);
+void boardTimer2Init(void);
 
 #endif // !_METER_H_

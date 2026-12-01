@@ -13,9 +13,9 @@
 extern volatile unsigned char ReceiveBuffer[MODBUS_RECEIVE_BUFFER_SIZE];
 extern volatile unsigned char ReceiveCounter;
 
-extern void ModBus_UART_Initialise(void);
+extern void modbusUART_Initialise(void);
 
-extern void ModBus_TimerValues(void);
+extern void modbusTimerValues(void);
 
 #define RS485_DE_GPIO_PORT (GPIOC)
 #define RS485_DE_GPIO_PIN (GPIO_Pin_3)

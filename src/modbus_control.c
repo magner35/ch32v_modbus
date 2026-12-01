@@ -70,7 +70,7 @@ static void settingsToRegisters(void)
     floatToRegCopy(lpoint_forward_value, &holdingRegisters[HREG_LPV1], LPOINTS);
 }
 
-/* Holding → настройки для группы group (валидация в settings_set).
+/* Holding → настройки для группы group (валидация в settingsSet).
  * Возвращает false, если хоть одно значение отброшено по диапазону */
 static bool registersToSettings(uint8_t group)
 {
@@ -94,7 +94,7 @@ static bool registersToSettings(uint8_t group)
             val = *reg;
             break;
         }
-        if (!settings_set(i, val))
+        if (!settingsSet(i, val))
             ok = false;
     }
     return ok;
@@ -130,8 +130,8 @@ void modbusControl(void)
             if (password == menu_pass[MENUPASS_SYSTEM])
             {
                 registersToSettings(SETGRP_SYSTEM); /* RS-485 + калибровка АВ */
-                /* TODO: settings_save_flash(); параметры RS-485 применяются
-                 * после перезагрузки (InitModbus читает g_settings) */
+                /* TODO: settingsSaveFlash(); параметры RS-485 применяются
+                 * после перезагрузки (initModbus читает g_settings) */
                 control = HCTRL_ALL_READ;
             }
             else
@@ -217,7 +217,7 @@ void modbusControl(void)
         {
             if (password == menu_pass[MENUPASS_SERVICE])
             {
-                settings_load_factory();              /* значения из дескрипторов */
+                settingsLoadFactory();              /* значения из дескрипторов */
                 for (uint8_t i = 0; i < LPOINTS; i++) /* таблицы линеаризации */
                 {
                     lpoint_forward_frequency[i] = factory_lpoint_forward_frequency[i];

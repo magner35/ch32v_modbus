@@ -37,7 +37,7 @@ extern volatile uint8_t Tx_Index;
 extern volatile uint8_t Tx_DelayCounter;
 
 // Main Functions
-extern void InitModbus(unsigned char ModbusSlaveAddress);
-extern void ProcessModbus(void);
+extern void initModbus(unsigned char ModbusSlaveAddress);
+extern void processModbus(void);
 
 #endif

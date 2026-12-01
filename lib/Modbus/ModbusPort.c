@@ -80,7 +80,7 @@ void ModBus_UART_Initialise_SPL(void)
  * Эквивалент ModBus_UART_Initialise_SPL, экономит ~360 Б flash
  * (USART_Init, RCC_GetClocksFreq, GPIO_Init, NVIC_Init).
  * Параметры — из настроек, ЗОВЁТСЯ СТРОГО ПОСЛЕ meterInit! */
-void ModBus_UART_Initialise(void)
+void modbusUART_Initialise(void)
 {
     static const uint32_t baud_table[] = {1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 115200};
     uint32_t baud = baud_table[g_settings.interfaceRS485_baudrate % (sizeof(baud_table) / sizeof(baud_table[0]))];
@@ -143,7 +143,7 @@ void ReceiveInterrupt(unsigned char Data)
 }
 
 // Call this function into 1ms Interrupt or Event!
-void ModBus_TimerValues(void)
+void modbusTimerValues(void)
 {
     ModbusTimerValue++;
     Tx_DelayCounter++;

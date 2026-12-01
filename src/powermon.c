@@ -31,7 +31,7 @@ void PVD_IRQHandler(void)
 
 /* Инициализация PVD на SPL. Прежняя регистровая версия —
  * powermon_init_REG, для справки/отката, не линкуется. */
-void powermon_init(void)
+void powermonInit(void)
 {
     EXTI_InitTypeDef EXTI_InitStructure = {0};
     NVIC_InitTypeDef NVIC_InitStructure = {0};
@@ -83,7 +83,7 @@ void powermon_init_REG(void)
         powermon_debug |= 0x01; /* диагностика: PVDO установлен при старте */
 }
 
-bool powermon_failed(void)
+bool powermonFailed(void)
 {
     /* latch из прерывания + прямое чтение флага */
     if (PWR_GetFlagStatus(PWR_FLAG_PVDO) != RESET)

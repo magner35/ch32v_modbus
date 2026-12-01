@@ -301,11 +301,11 @@ extern uint8_t lpoints_count; /* эффективное число точек п
 uint8_t settingsLpoints(void); /* нормализация таблицы + подсчёт точек (0 = мало точек) */
 
 void meterInit(void);                        /* входная точка: flash → (иначе) заводские */
-void settings_load_factory(void);            /* g_settings ← заводские из дескрипторов */
-bool settings_check(uint8_t idx, float val); /* проверка значения по типу и лимитам */
-float settings_get(uint8_t idx);             /* чтение значения по индексу (как float) */
-bool settings_set(uint8_t idx, float val);   /* запись по индексу с проверкой лимитов */
-bool settings_save_flash(void);              /* TODO: ping-pong двух страниц */
-bool settings_load_flash(void);              /* TODO: выбор валидного образа по seq/crc */
+void settingsLoadFactory(void);            /* g_settings ← заводские из дескрипторов */
+bool settingsCheck(uint8_t idx, float val); /* проверка значения по типу и лимитам */
+float settingsGet(uint8_t idx);             /* чтение значения по индексу (как float) */
+bool settingsSet(uint8_t idx, float val);   /* запись по индексу с проверкой лимитов */
+bool settingsSaveFlash(void);              /* TODO: ping-pong двух страниц */
+bool settingsLoadFlash(void);              /* TODO: выбор валидного образа по seq/crc */
 
 #endif // _SETTINGS_H_

@@ -10,7 +10,7 @@ bool soft_timer_uptime_overflow = 0;
  * @param inc_time increased time
  * @return None
  ******************************************************************************/
-inline void SoftTimerInc(uint32_t inc_time)
+inline void softTimerInc(uint32_t inc_time)
 {
     soft_timer_uptime += inc_time;
 }
@@ -22,7 +22,7 @@ inline void SoftTimerInc(uint32_t inc_time)
  * @param fn callback function
  * @return None
  ******************************************************************************/
-void SoftTimerInit(soft_timer_t *p_soft_time,
+void softTimerInit(soft_timer_t *p_soft_time,
                    uint32_t interval,
                    soft_timer_tick_cb_t fn)
 {
@@ -36,7 +36,7 @@ void SoftTimerInit(soft_timer_t *p_soft_time,
  * @param p_soft_time software timer structure pointer
  * @return true: arrival time false: no arrival time
  ******************************************************************************/
-bool SoftTimerCheck(soft_timer_t *p_soft_time)
+bool softTimerCheck(soft_timer_t *p_soft_time)
 {
     // time change
     if (soft_timer_uptime == p_soft_time->prev)
@@ -81,7 +81,7 @@ bool SoftTimerCheck(soft_timer_t *p_soft_time)
  ******************************************************************************/
 void SoftTimerTickCallback(soft_timer_t *p_soft_time, soft_timer_tick_cb_t fn)
 {
-    if (!SoftTimerCheck(p_soft_time))
+    if (!softTimerCheck(p_soft_time))
         return;
 
     // Check whether the function pointer is null
@@ -102,6 +102,6 @@ void soft_timer_group_loop(soft_timer_t *p_soft_time, uint32_t len)
     uint32_t i = 0;
     for (i = 0; i < len; i++)
     {
-        SoftTimerCheck(p_soft_time);
+        softTimerCheck(p_soft_time);
     }
 }

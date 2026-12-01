@@ -19,7 +19,7 @@
 extern volatile uint8_t powermon_fail_events; /* входы в аварию в этой сессии */
 extern volatile uint8_t powermon_debug;       /* биты-источники аварии */
 
-void powermon_init(void);   /* PVD + прерывание */
-bool powermon_failed(void); /* true — питание ниже порога */
+void powermonInit(void);   /* PVD + прерывание */
+bool powermonFailed(void); /* true — питание ниже порога */
 
 #endif // _POWERMON_H_

@@ -45,9 +45,9 @@ const uint16_t g_settings_offs[SETTINGS_COUNT] =
 
 void meterInit(void)
 {
-    if (!settings_load_flash())
+    if (!settingsLoadFlash())
     {
-        settings_load_factory();
+        settingsLoadFactory();
     }
 
     /* таблицы линеаризации: заводские значения (заменяются данными из
@@ -65,7 +65,7 @@ void meterInit(void)
     emaFilterInit(&ema_rate_filter, g_settings.rate_damping, true);
 }
 
-void settings_load_factory(void)
+void settingsLoadFactory(void)
 {
     for (uint8_t i = 0; i < SETTINGS_COUNT; i++)
     {
@@ -98,7 +98,7 @@ void settings_load_factory(void)
     }
 }
 
-bool settings_check(uint8_t idx, float val)
+bool settingsCheck(uint8_t idx, float val)
 {
     if (idx >= SETTINGS_COUNT)
         return false;
@@ -124,7 +124,7 @@ bool settings_check(uint8_t idx, float val)
     return false;
 }
 
-float settings_get(uint8_t idx)
+float settingsGet(uint8_t idx)
 {
     if (idx >= SETTINGS_COUNT)
         return 0.0f;
@@ -149,9 +149,9 @@ float settings_get(uint8_t idx)
     return 0.0f;
 }
 
-bool settings_set(uint8_t idx, float val)
+bool settingsSet(uint8_t idx, float val)
 {
-    if (!settings_check(idx, val))
+    if (!settingsCheck(idx, val))
         return false;
     const setting_desc_t *d = &g_settings_desc[idx];
     void *field = (uint8_t *)&g_settings + g_settings_offs[idx];
@@ -205,13 +205,13 @@ uint8_t settingsLpoints(void)
     return lpoints_count;
 }
 
-bool settings_save_flash(void)
+bool settingsSaveFlash(void)
 {
     /* TODO: ping-pong двух страниц, seq/crc32, стирание без длительного запрета IRQ */
     return false;
 }
 
-bool settings_load_flash(void)
+bool settingsLoadFlash(void)
 {
     /* TODO: проверить обе страницы, выбрать валидную с наибольшим seq */
     return false;

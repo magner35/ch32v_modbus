@@ -41,7 +41,7 @@ volatile uint32_t valid_pulse_count = 0;
  * хватает с запасом, а float-конверсия uint64 тянула ~300 Б библиотеки */
 volatile uint32_t sum_period_ticks = 0;
 
-/* Наработка прибора, сек: инкремент в timer_100ms_callback, восстановление
+/* Наработка прибора, сек: инкремент в timer100msCallback, восстановление
  * из flash при старте, сохранение при аварии питания */
 uint32_t runtime_device;
 uint32_t runtime_flowmeter;
@@ -65,7 +65,7 @@ uint16_t poweron_counter = 0;
 
 extern ema_filter_t ema_rate_filter;
 
-void timer_100ms_callback(void)
+void timer100msCallback(void)
 {
     static uint8_t i = 0;
     static float frequency = 0;
@@ -216,7 +216,7 @@ void timer_100ms_callback(void)
     GPIO_ResetBits(LED2_GPIO_PORT, LED2_GPIO_PIN);
 }
 
-void timer_10ms_callback(void)
+void timer10msCallback(void)
 {
     GEN_OUT_PORT->OUTDR ^= GEN_OUT_PIN;
 }
@@ -251,7 +251,7 @@ static void pulse_watch_falling(void)
 /* Вариант Б: TIM2 — таймбаза 48 МГц (переполнения считает Update-IRQ),
  * фронты импульсов детектирует AWD АЦП по PD4 (см. ADC1_IRQHandler).
  * Прежний захват на SPL сохранён как BoardTimer2Init_CAP — не линкуется. */
-void BoardTimer2Init(void)
+void boardTimer2Init(void)
 {
     GPIO_InitTypeDef GPIO_InitStructure = {0};
     ADC_InitTypeDef ADC_InitStructure = {0};
