@@ -83,29 +83,33 @@ void timer100msCallback(void)
 
     counter++;
 
+    /* снимок и условный сброс — в ОДНОЙ критической секции: при двух
+     * секциях импульс между ними терялся из обоих окон */
+    uint32_t cnt;
+    uint32_t sum;
     __disable_irq();
-    uint32_t cnt = valid_pulse_count;
-    uint32_t sum = sum_period_ticks;
-    __enable_irq();
-
-    /* Ждём, пока наберётся достаточно импульсов ИЛИ истечёт время.
-     * rate_averaging ограничено снизу единицей в SETTINGS_TABLE —
-     * окно не закрывается с нулём импульсов, частота не мерцает */
+    cnt = valid_pulse_count;
+    sum = sum_period_ticks;
     if (cnt >= g_settings.rate_averaging || counter >= MAX_WINDOW_CALLS)
     {
-        /* Окно закрыто — считаем */
-        __disable_irq();
         valid_pulse_count = 0;
         sum_period_ticks = 0;
         __enable_irq();
+
+        /* Окно закрыто — считаем */
         counter = 0;
         float freq_hz = 0;
-        if (cnt > 0)
+        if (sum > 0) /* cnt без валидных периодов → частоту не трогаем */
         {
             freq_hz = TIM_TICK_HZ / ((float)sum / cnt);
         }
         frequency = freq_hz;
         impulses = impulses + cnt;
+    }
+    else
+    {
+        /* окно продолжается — просто выходим из критической секции */
+        __enable_irq();
     }
 
     // GPIO_SetBits(LED2_GPIO_PORT, LED2_GPIO_PIN);
@@ -373,6 +377,7 @@ static volatile uint16_t prev_rising = 0;
 static volatile uint32_t overflow_cnt_rising = 0;
 static volatile uint32_t overflow_cnt_falling = 0;
 static volatile uint32_t last_period_ticks = 0;
+static volatile uint32_t last_good_period = 0; /* последний период в диапазоне */
 #define MAX_OVF_CNT 10000UL
 
 
@@ -469,24 +474,42 @@ void ADC1_IRQHandler(void)
         }
         else if (pulse_level && sample < PULSE_AWD_LOW)
         {
-            /* ── задний фронт: валидация и накопление ── */
+            /* ── задний фронт: валидация и накопление ──
+             * Ресинхронизация: у первого импульса после паузы период
+             * мусорный (пачка/долгий простой) — раньше такой импульс
+             * терялся ДВАЖДЫ (сам + следующий с мусорной скважностью).
+             * Теперь: импульс с неизвестным периодом проверяем по
+             * последнему достоверному периоду и считаем в объём,
+             * а в сумму периодов кладём оценку last_good_period. */
             uint32_t period = last_period_ticks;
             uint32_t pulse_ticks = overflow_cnt_rising * 0x10000UL + (uint32_t)(now - prev_rising);
 
-            uint8_t valid = 0;
-            if (period != 0)
+            if ((period >= PERIOD_MIN_TICKS) && (period <= PERIOD_MAX_TICKS))
             {
-                if ((period >= PERIOD_MIN_TICKS) && (period <= PERIOD_MAX_TICKS))
+                /* период достоверен: обычная проверка скважности */
+                uint32_t p10 = pulse_ticks * 10UL;
+                if ((p10 >= period) && (p10 <= period * DUTY_NUM_MAX))
                 {
-                    uint32_t p10 = pulse_ticks * 10UL;
-                    if ((p10 >= period) && (p10 <= period * DUTY_NUM_MAX))
-                        valid = 1;
+                    last_good_period = period;
+                    valid_pulse_count++;
+                    sum_period_ticks += period;
                 }
             }
-            if (valid)
+            else
             {
-                valid_pulse_count++;
-                sum_period_ticks += period;
+                /* период неизвестен (первый импульс пачки): ширину
+                 * проверяем по последнему достоверному периоду; если
+                 * истории нет — по верхней границе частотомера */
+                uint32_t ref = last_good_period;
+                if (ref == 0)
+                    ref = PERIOD_MAX_TICKS;
+                if ((pulse_ticks >= PERIOD_MIN_TICKS) &&
+                    (pulse_ticks <= ref - ref / 10UL)) /* ≤90 % опорного */
+                {
+                    valid_pulse_count++;
+                    if (last_good_period != 0)
+                        sum_period_ticks += last_good_period; /* оценка */
+                }
             }
             pulse_level = 0;
             pulse_watch_rising();
