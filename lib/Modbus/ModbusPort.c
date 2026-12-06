@@ -46,8 +46,10 @@ void modbusUART_Initialise(void)
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_30MHz;
     GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF_PP;
     GPIO_Init(GPIOC, &GPIO_InitStructure);
+    /* PD1 (RX) с подтяжкой вверх: в shutdown выход R трансивера
+     * отключён (high-Z) — плавающий вход ловит шум и рождает ложные байты */
     GPIO_InitStructure.GPIO_Pin = GPIO_Pin_1;
-    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IN_FLOATING;
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IPU;
     GPIO_Init(GPIOD, &GPIO_InitStructure);
 
     USART_InitTypeDef USART_InitStructure = {0};
@@ -74,11 +76,11 @@ void modbusUART_Initialise(void)
     NVIC_Init(&NVIC_InitStructure);
 
     // Serial port enable output
-    GPIO_InitStructure.GPIO_Pin = RS485_DE_GPIO_PIN;
+    GPIO_InitStructure.GPIO_Pin = RS485_DE_GPIO_PIN | RS485_RE_GPIO_PIN;
     GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_30MHz;
     GPIO_Init(RS485_DE_GPIO_PORT, &GPIO_InitStructure);
-    set_rs485_de_disable(); /* приём по умолчанию */
+    set_rs485_de_disable(); /* приём по умолчанию: DE=0, RE̅=0 */
 
     USART_Cmd(USART2, ENABLE);
 }
@@ -106,12 +108,31 @@ void modbusTimerValues(void)
 
 void set_rs485_de_enable(void)
 {
+    /* порядок DE→RE̅ обязателен: промежуточное состояние DE=1/RE̅=0
+     * безопасно, а DE=0/RE̅=1 дольше 500 нс = вход в shutdown */
     GPIO_SetBits(RS485_DE_GPIO_PORT, RS485_DE_GPIO_PIN);
+    GPIO_SetBits(RS485_RE_GPIO_PORT, RS485_RE_GPIO_PIN);
 }
 
 void set_rs485_de_disable(void)
 {
+    /* порядок RE̅→DE: не проходим через DE=0/RE̅=1 */
+    GPIO_ResetBits(RS485_RE_GPIO_PORT, RS485_RE_GPIO_PIN);
     GPIO_ResetBits(RS485_DE_GPIO_PORT, RS485_DE_GPIO_PIN);
+}
+
+/* Shutdown THVD2410: DE=0 + RE̅=1 > 500 нс → Icc < 1 мкА.
+ * Вызывать из режима приёма (после set_rs485_de_disable). Приёмник
+ * глух: вход в сон имеет смысл только по расписанию/команде */
+void rs485ShutdownEnter(void)
+{
+    GPIO_ResetBits(RS485_DE_GPIO_PORT, RS485_DE_GPIO_PIN);
+    GPIO_SetBits(RS485_RE_GPIO_PORT, RS485_RE_GPIO_PIN);
+}
+
+void rs485ShutdownExit(void)
+{
+    GPIO_ResetBits(RS485_RE_GPIO_PORT, RS485_RE_GPIO_PIN); /* сразу приём */
 }
 
 void USART2_IRQHandler(void) __attribute__((interrupt("WCH-Interrupt-fast")));

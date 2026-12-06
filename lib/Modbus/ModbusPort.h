@@ -19,8 +19,15 @@ extern void modbusTimerValues(void);
 
 #define RS485_DE_GPIO_PORT (GPIOC)
 #define RS485_DE_GPIO_PIN (GPIO_Pin_3)
+#define RS485_RE_GPIO_PORT (GPIOC)  /* THVD2410 RE̅: 0 — приёмник вкл */
+#define RS485_RE_GPIO_PIN (GPIO_Pin_0)
 
 void set_rs485_de_enable(void);
 void set_rs485_de_disable(void);
+
+/* THVD2410 shutdown: DE=0 + RE̅=1 дольше 500 нс → Icc < 1 мкА.
+ * Приёмник глух — из сна выводит только rs485ShutdownExit() */
+void rs485ShutdownEnter(void);
+void rs485ShutdownExit(void); /* RE̅=0: приёмник готов через 8–25 нс */
 
 #endif

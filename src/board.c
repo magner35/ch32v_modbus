@@ -83,9 +83,10 @@ void OPA2_Init(void)
 }
 
 /* Инициализация GPIO. Все пины — выходы push-pull:
- * PD0 (LED1), PC0 (LED2). PC4/PD1 настраивает modbusUART_Initialise.
- * Раскладка совместима с QFN12 (V005D6U6): PC6 — ШИМ, PD4/PD7 — OPA,
- * PC3 — DE; резерв — PC7.
+ * PD0 (LED1), PC7 (LED2). PC4/PD1 (UART) и PC3/PC0 (DE/RE̅ драйвера
+ * RS485) настраивает modbusUART_Initialise.
+ * Раскладка исчерпывает пины QFN12 (V005D6U6) полностью: PC6 — ШИМ,
+ * PD4/PD7 — OPA, PA1/PA2 — кварц. Свободных пинов нет.
  */
 void boardGpioInit(void)
 {
