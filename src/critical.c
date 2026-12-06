@@ -63,7 +63,7 @@ bool criticalPowerfailPoll(void)
                 critical_debug |= 0x40; /* бит6: запись НЕ легла */
             critical_saved = true;
 
-            USART_ITConfig(USART1, USART_IT_RXNE, DISABLE); /* стоп обмен */
+            USART_ITConfig(USART2, USART_IT_RXNE, DISABLE); /* стоп обмен */
             NVIC_DisableIRQ(TIM2_IRQn);                     /* стоп расчёты */
             GPIO_SetBits(LED1_GPIO_PORT, LED1_GPIO_PIN);
         }
@@ -77,7 +77,7 @@ bool criticalPowerfailPoll(void)
         critical_saved = false;
         GPIO_ResetBits(LED1_GPIO_PORT, LED1_GPIO_PIN);
         NVIC_EnableIRQ(TIM2_IRQn);
-        USART_ITConfig(USART1, USART_IT_RXNE, ENABLE);
+        USART_ITConfig(USART2, USART_IT_RXNE, ENABLE);
     }
     return false;
 }

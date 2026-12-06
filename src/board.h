@@ -8,7 +8,7 @@
 #define LED1_GPIO_PIN (GPIO_Pin_0)
 
 #define LED2_GPIO_PORT (GPIOC)
-#define LED2_GPIO_PIN (GPIO_Pin_4)
+#define LED2_GPIO_PIN (GPIO_Pin_0)
 
 // #define GEN_OUT_PORT (GPIOD)
 // #define GEN_OUT_PIN (GPIO_Pin_2)

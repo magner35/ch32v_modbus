@@ -83,7 +83,9 @@ void OPA2_Init(void)
 }
 
 /* Инициализация GPIO. Все пины — выходы push-pull:
- * PD0, PD2 (LED2), PD3 (LED1), PC4 (GEN_OUT).
+ * PD0 (LED1), PC0 (LED2). PC4/PD1 настраивает modbusUART_Initialise.
+ * Раскладка совместима с QFN12 (V005D6U6): PC6 — ШИМ, PD4/PD7 — OPA,
+ * PC3 — DE; резерв — PC7.
  */
 void boardGpioInit(void)
 {
@@ -100,10 +102,4 @@ void boardGpioInit(void)
 
     GPIO_InitStructure.GPIO_Pin = LED2_GPIO_PIN;
     GPIO_Init(LED2_GPIO_PORT, &GPIO_InitStructure);
-
-    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_0;
-    GPIO_Init(GPIOD, &GPIO_InitStructure);
-
-    // GPIO_InitStructure.GPIO_Pin = GEN_OUT_PIN;
-    // GPIO_Init(GEN_OUT_PORT, &GPIO_InitStructure);
 }

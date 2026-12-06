@@ -88,7 +88,7 @@ unsigned char DoSlaveTX(void)
 {
     set_rs485_de_enable();
     Tx_Index = 0;
-    USART_ITConfig(USART1, USART_IT_TXE, ENABLE);
+    USART_ITConfig(USART2, USART_IT_TXE, ENABLE);
     return TRUE;
 }
 /******************************************************************************/
