@@ -126,11 +126,11 @@ enum
     X(units_total, ENUM, -, 3, UNITS_L, HREG_units_total, SETGRP_SYSTEM)                             /* 0 - миллилитр, 1 - литр, 2 - метр куб. */                          \
     X(aout_parameter, ENUM, -, 3, AOUT_RATE, HREG_aout_parameter, SETGRP_SYSTEM)                     /* переменная для аналогового выхода */                               \
     X(aout_treshold_4ma, FLOAT, -, -, 0.0f, HREG_aout_treshold_4ma, SETGRP_SYSTEM)                   /* нижний порог */                                                    \
-    X(aout_treshold_20ma, FLOAT, -, -, 0.0f, HREG_aout_treshold_20ma, SETGRP_SYSTEM)                 /* верхний порог */                                                   \
+    X(aout_treshold_20ma, FLOAT, -, -, 10.0f, HREG_aout_treshold_20ma, SETGRP_SYSTEM)                 /* верхний порог */                                                   \
     X(aout_calibration_low, FLOAT, -, -, 0.0f, HREG_aout_calibration_low, SETGRP_SERVICE)            /* нижнее клибровочное значение АВ */                                 \
     X(aout_calibration_high, FLOAT, -, -, 0.0f, HREG_aout_calibration_high, SETGRP_SERVICE)          /* верхнее калибровочное значение АВ */                               \
-    X(rate_damping, U8, 0, 99, 0, HREG_rate_damping, SETGRP_SYSTEM)                                  /* сек демпфирования*/                                                \
-    X(rate_averaging, U8, 1, 255, 1, HREG_rate_averaging, SETGRP_SYSTEM)                             /* количество импульсов для усреднения */                             \
+    X(rate_damping, U8, 0, 99, 1, HREG_rate_damping, SETGRP_SYSTEM)                                  /* сек демпфирования*/                                                \
+    X(rate_averaging, U8, 1, 255, 10, HREG_rate_averaging, SETGRP_SYSTEM)                             /* количество импульсов для усреднения */                             \
     X(input_sens, ENUM, -, 4, ILEVEL_40, HREG_input_sens, SETGRP_SYSTEM)                             /* чувствительность по входу */                                       \
     X(sensor_filter_freq_high, U16, 0, 9999, 6000, HREG_sensor_filter_freq_high, SETGRP_SYSTEM)      /* ФВЧ Гц */                                                          \
     X(sensor_filter_freq_low, U16, 0, 9999, 1, HREG_sensor_filter_freq_low, SETGRP_SYSTEM)           /* ФНЧ Гц */                                                          \

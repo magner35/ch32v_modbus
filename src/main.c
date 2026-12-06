@@ -30,6 +30,7 @@ int main(void)
     boardSysTickInit();
     OPA2_Init();
     boardTimer2Init();
+    boardPwmInit();
     powermonInit();
     meterInit(); /* загрузка настроек ДО initModbus: адрес берётся из g_settings */
     initModbus(g_settings.interfaceRS485_slave_address);
@@ -48,6 +49,11 @@ int main(void)
         modbusControl(); /* диспетчер команд HREG_CONTROL */
         softTimerCheck(&timer_100ms);
         softTimerCheck(&timer_10ms);
+
+        /* SLEEP: ядро спит до ближайшего прерывания (SysTick 1 мс, AWD-фронты,
+         * USART RX). Периферия жива: обмен и измерение не страдают — процесс
+         * модбаса обслуживается по пробуждению SysTick, приём аппаратный */
+        __WFI();
     }
     return 0;
 }

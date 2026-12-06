@@ -140,6 +140,22 @@ void timer100msCallback(void)
         rate = rate_raw; // unsigned
     uint32_t irate = rateMLPM;
 
+    /* аналоговый выход: расход → 12-битный ШИМ (TIM1 CH1, PC6).
+     * Масштаб — пороги АВ: aout_treshold_4ma = 0 %, aout_treshold_20ma =
+     * 100 % заполнения; диапазон не задан (верх <= низ) — выход молчит */
+    uint16_t pwm_duty = 0;
+    if (g_settings.aout_treshold_20ma > g_settings.aout_treshold_4ma)
+    {
+        float d = (rate - g_settings.aout_treshold_4ma) /
+                  (g_settings.aout_treshold_20ma - g_settings.aout_treshold_4ma);
+        if (d < 0.0F)
+            d = 0.0F;
+        else if (d > 1.0F)
+            d = 1.0F;
+        pwm_duty = (uint16_t)(d * 4095.0F + 0.5F);
+    }
+    boardPwmSetDuty(pwm_duty);
+
     // total pack calculation
     // calculate nanoliters per pulse (once per packet)
     float nl_per_pulse = kf_value * COEF_KF() * ML_TO_NL_FACTOR;
@@ -222,7 +238,7 @@ void timer100msCallback(void)
 
 void timer10msCallback(void)
 {
-    GEN_OUT_PORT->OUTDR ^= GEN_OUT_PIN;
+    // GEN_OUT_PORT->OUTDR ^= GEN_OUT_PIN;
 }
 
 /* ── Вариант Б: вход импульсов через ADC + аналоговый сторож (AWD) ──
@@ -307,69 +323,6 @@ void boardTimer2Init(void)
 
     ADC_Cmd(ADC1, ENABLE);
     ADC_SoftwareStartConvCmd(ADC1, ENABLE);
-}
-
-/* Прежний вариант: захват фронтов аппаратным IC (PD4, фильтр 0x0F).
- * Для справки/отката — не линкуется. */
-void BoardTimer2Init_CAP(void)
-{
-    // Инициализация TIM2 Input Capture (вход PC1, полный ремап TIM2)
-    GPIO_InitTypeDef GPIO_InitStruct = {0};
-    TIM_TimeBaseInitTypeDef TIM_TimeBaseStruct = {0};
-    TIM_ICInitTypeDef TIM_ICStruct = {0};
-    NVIC_InitTypeDef NVIC_InitStruct = {0};
-
-    /* 1. Тактирование GPIOD/AFIO и TIM2 */
-    RCC_PB2PeriphClockCmd(RCC_PB2Periph_GPIOD | RCC_PB2Periph_AFIO, ENABLE);
-    RCC_PB1PeriphClockCmd(RCC_PB1Periph_TIM2, ENABLE);
-
-    /* 2. PD4 → вход с подтяжкой (TIM2_CH1/TI1, маппинг по умолчанию).
-     * Ремап TIM2 явно сбрасываем — на случай посторонней записи в PCFR1 */
-    GPIO_PinRemapConfig(GPIO_FullRemap_TIM2, DISABLE);
-    GPIO_InitStruct.GPIO_Pin = GPIO_Pin_4;
-    GPIO_InitStruct.GPIO_Mode = GPIO_Mode_IPU;
-    GPIO_InitStruct.GPIO_Speed = GPIO_Speed_30MHz;
-    GPIO_Init(GPIOD, &GPIO_InitStruct);
-
-    /* 3. TimeBase: PSC=0 → 48 МГц, ARR=0xFFFF */
-    TIM_TimeBaseStruct.TIM_Period = 0xFFFF;
-    TIM_TimeBaseStruct.TIM_Prescaler = TIM_PRESCALER - 1;
-    TIM_TimeBaseStruct.TIM_ClockDivision = TIM_CKD_DIV1;
-    TIM_TimeBaseStruct.TIM_CounterMode = TIM_CounterMode_Up;
-    TIM_TimeBaseStruct.TIM_RepetitionCounter = 0;
-    TIM_TimeBaseInit(TIM2, &TIM_TimeBaseStruct);
-
-    /* 4. CH1: Input Capture, TI1, rising edge, без делителя.
-     *    Фильтр максимальный (ICF=1111: fS=fDTS/32, N=8 → ~10.7 мкс при
-     *    24 МГц PB1): сигнал с PGA x32 имеет затянутые фронты, дребезг
-     *    у порога Шмитта длится микросекунды — слабый фильтр пропускал */
-    TIM_ICStruct.TIM_Channel = TIM_Channel_1;
-    TIM_ICStruct.TIM_ICPolarity = TIM_ICPolarity_Rising;
-    TIM_ICStruct.TIM_ICSelection = TIM_ICSelection_DirectTI; // CC1S = 01
-    TIM_ICStruct.TIM_ICPrescaler = TIM_ICPSC_DIV1;
-    TIM_ICStruct.TIM_ICFilter = 0x0F;
-    TIM_ICInit(TIM2, &TIM_ICStruct);
-
-    /* 5. CH2: Input Capture, ТОЖЕ TI1 (cross-capture), falling edge */
-    TIM_ICStruct.TIM_Channel = TIM_Channel_2;
-    TIM_ICStruct.TIM_ICPolarity = TIM_ICPolarity_Falling;
-    TIM_ICStruct.TIM_ICSelection = TIM_ICSelection_IndirectTI; // CC2S = 10 → TI1
-    TIM_ICStruct.TIM_ICPrescaler = TIM_ICPSC_DIV1;
-    TIM_ICStruct.TIM_ICFilter = 0x0F;
-    TIM_ICInit(TIM2, &TIM_ICStruct);
-
-    /* 6. Разрешаем прерывания CC1, CC2, Update */
-    TIM_ITConfig(TIM2, TIM_IT_CC1 | TIM_IT_CC2 | TIM_IT_Update, ENABLE);
-
-    /* 7. NVIC */
-    NVIC_InitStruct.NVIC_IRQChannel = TIM2_IRQn;
-    NVIC_InitStruct.NVIC_IRQChannelPreemptionPriority = 1;
-    NVIC_InitStruct.NVIC_IRQChannelSubPriority = 1;
-    NVIC_InitStruct.NVIC_IRQChannelCmd = ENABLE;
-    NVIC_Init(&NVIC_InitStruct);
-
-    /* 8. Старт таймера */
-    TIM_Cmd(TIM2, ENABLE);
 }
 
 /* ── Файл-скоуп переменные ISR ── */
