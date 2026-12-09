@@ -24,7 +24,9 @@ wlink = os.path.join(pkg_dir, "wlink.exe" if os.name == "nt" else "wlink")
 
 firmware_elf = os.path.join(env.subst("$BUILD_DIR"), "firmware.elf")
 
-USER_REGION_ADDR = 0x0800F000
+# Адрес журнала зависит от кристалла: V006 (62К) — 0x0800F000,
+# V005D6U6 (32К) — 0x08007C00. Берётся из journal_addr в секции окружения.
+USER_REGION_ADDR = int(env.GetProjectOption("custom_journal_addr", "0x0800F000"), 0)
 USER_REGION_SIZE = 1024
 
 env.AddPlatformTarget(
