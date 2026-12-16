@@ -99,7 +99,8 @@ enum
     ILEVEL_40,
     ILEVEL_20,
     ILEVEL_10,
-    ILEVEL_5
+    ILEVEL_5,
+    ILEVEL_1 /* внешний резистор 2 кОм на PD0 — минусовый вход OPA_N1 */
 };
 
 enum
@@ -131,7 +132,7 @@ enum
     X(aout_calibration_high, FLOAT, -, -, 0.0f, HREG_aout_calibration_high, SETGRP_SERVICE)          /* верхнее калибровочное значение АВ */                               \
     X(rate_damping, U8, 0, 99, 1, HREG_rate_damping, SETGRP_SYSTEM)                                  /* сек демпфирования*/                                                \
     X(rate_averaging, U8, 1, 255, 10, HREG_rate_averaging, SETGRP_SYSTEM)                             /* количество импульсов для усреднения */                             \
-    X(input_sens, ENUM, -, 4, ILEVEL_40, HREG_input_sens, SETGRP_SYSTEM)                             /* чувствительность по входу */                                       \
+    X(input_sens, ENUM, -, 5, ILEVEL_40, HREG_input_sens, SETGRP_SYSTEM)                             /* чувствительность по входу */                                       \
     X(sensor_filter_freq_high, U16, 0, 9999, 6000, HREG_sensor_filter_freq_high, SETGRP_SYSTEM)      /* ФВЧ Гц */                                                          \
     X(sensor_filter_freq_low, U16, 0, 9999, 1, HREG_sensor_filter_freq_low, SETGRP_SYSTEM)           /* ФНЧ Гц */                                                          \
     X(sensor_filter_duty, U8, 0, 100, 25, HREG_sensor_filter_duty, SETGRP_SYSTEM)                    /* Q коэф.заполнения % */                                             \

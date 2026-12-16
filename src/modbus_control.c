@@ -13,6 +13,7 @@
 #include "soft_timer.h"
 #include "meter.h"
 #include "eeprom.h"
+#include "board.h" /* boardOpaApplySens — применение input_sens */
 
 /* Уровни доступа и пароли (ЗАМЕНИТЬ на постоянные прибора) */
 enum
@@ -130,6 +131,7 @@ void modbusControl(void)
             if (password == menu_pass[MENUPASS_SYSTEM])
             {
                 registersToSettings(SETGRP_SYSTEM); /* RS-485 + калибровка АВ */
+                boardOpaApplySens(g_settings.input_sens); /* чувствительность входа */
                 /* TODO: settingsSaveFlash(); параметры RS-485 применяются
                  * после перезагрузки (initModbus читает g_settings) */
                 control = HCTRL_ALL_READ;
@@ -224,6 +226,7 @@ void modbusControl(void)
                     lpoint_forward_value[i] = factory_lpoint_forward_value[i];
                 }
                 settingsLpoints();
+                boardOpaApplySens(g_settings.input_sens); /* чувствительность по умолчанию */
                 /* ВНИМАНИЕ: заводские параметры RS-485 (адрес/скорость/
                  * чётность) применятся после перезагрузки — текущая
                  * сессия связи продолжает работать со старыми */

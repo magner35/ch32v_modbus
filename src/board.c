@@ -1,4 +1,5 @@
 #include "board.h"
+#include "settings.h" /* ILEVEL_1 — режим внешнего резистора OPA */
 
 /* System tick 1 мс — таймбаза soft-таймеров и таймаутов Modbus */
 void boardSysTickInit(void)
@@ -58,35 +59,48 @@ void boardPwmSetDuty(uint16_t duty)
     TIM_SetCompare1(TIM1, duty);
 }
 
-void OPA2_Init(void)
+/* Конфигурация OPA2 по чувствительности входа (input_sens):
+ *   ILEVEL_1   — внешний резистор 2 кОм на PD0 (аналоговый вход OPA_N1),
+ *                усиление задаётся внутренней ОС + внешним резистором;
+ *   остальные  — внутренний PGA×32 (минусовый вход внутри кристалла).
+ * Положительный вход — PD7 (CHP1), выход OUT0 — PD4 → ADC_IN7.
+ * Вызывается при старте (после meterInit) и при записи input_sens
+ * по Modbus; повторный вызов безопасен (disable → init → enable). */
+void boardOpaApplySens(uint8_t input_sens)
 {
-    OPA_Unlock();
-
     GPIO_InitTypeDef GPIO_InitStructure = {0};
     OPA_InitTypeDef OPA_InitStructure = {0};
 
-    RCC_PB2PeriphClockCmd(RCC_PB2Periph_GPIOD, ENABLE);
-    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_3;
-    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AIN;
-    GPIO_Init(GPIOD, &GPIO_InitStructure);
+    if (input_sens == ILEVEL_1)
+    {
+        /* PD0 — аналоговый режим: отключить цифровой входовой буфер */
+        RCC_PB2PeriphClockCmd(RCC_PB2Periph_GPIOD, ENABLE);
+        GPIO_InitStructure.GPIO_Pin = GPIO_Pin_0;
+        GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AIN;
+        GPIO_Init(GPIOD, &GPIO_InitStructure);
+        OPA_InitStructure.NSEL = CHN1; /* минусовый вход — пин PD0 */
+    }
+    else
+    {
+        OPA_InitStructure.NSEL = CHN_PGA_32xIN;
+    }
 
-    OPA_InitStructure.PSEL = CHP1; // PD7
-    OPA_InitStructure.NSEL = CHN_PGA_32xIN;
+    OPA_Unlock();
+    OPA_Cmd(DISABLE);
+    OPA_InitStructure.PSEL = CHP1; /* PD7 */
     OPA_InitStructure.Mode = OUT_IO_OUT0;
     OPA_InitStructure.FB = FB_ON;
-
     OPA_InitStructure.OPA_HS = HS_OFF;
-
     OPA_Init(&OPA_InitStructure);
-
     OPA_Cmd(ENABLE);
 }
 
 /* Инициализация GPIO. Все пины — выходы push-pull:
- * PD0 (LED1), PC7 (LED2). PC4/PD1 (UART) и PC3/PC0 (DE/RE̅ драйвера
+ * PC7 (LED2). PC4/PD1 (UART) и PC3/PC0 (DE/RE̅ драйвера
  * RS485) настраивает modbusUART_Initialise.
  * Раскладка исчерпывает пины QFN12 (V005D6U6) полностью: PC6 — ШИМ,
- * PD4/PD7 — OPA, PA1/PA2 — кварц. Свободных пинов нет.
+ * PD4/PD7 — OPA, PD0 — минусовый вход OPA (ILEVEL_1), PA1/PA2 — кварц.
+ * Свободных пинов нет.
  */
 void boardGpioInit(void)
 {
@@ -97,10 +111,7 @@ void boardGpioInit(void)
 
     GPIO_InitStructure.GPIO_Speed = GPIO_Speed_30MHz;
 
-    GPIO_InitStructure.GPIO_Pin = LED1_GPIO_PIN;
-    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
-    GPIO_Init(LED1_GPIO_PORT, &GPIO_InitStructure);
-
     GPIO_InitStructure.GPIO_Pin = LED2_GPIO_PIN;
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
     GPIO_Init(LED2_GPIO_PORT, &GPIO_InitStructure);
 }

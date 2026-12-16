@@ -4,9 +4,8 @@
 #include "ch32v00x_gpio.h"
 
 // Output signal
-#define LED1_GPIO_PORT (GPIOD)
-#define LED1_GPIO_PIN (GPIO_Pin_0)
-
+/* PD0 временно освобождён из-под LED1: на нём резистор 2 кОм —
+ * минусовый вход OPA_N1 (режим ILEVEL_1). Индикации аварии питания нет */
 #define LED2_GPIO_PORT (GPIOC)
 #define LED2_GPIO_PIN (GPIO_Pin_7)
 
@@ -15,7 +14,7 @@
 
 void boardGpioInit(void);
 void boardSysTickInit(void);
-void OPA2_Init(void);
+void boardOpaApplySens(uint8_t input_sens); /* конфигурация OPA по input_sens */
 
 /* Аналоговый выход: 12-битный ШИМ TIM1 CH1 → PC6, ~11.72 кГц */
 void boardPwmInit(void);

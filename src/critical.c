@@ -8,7 +8,6 @@
 
 #include "debug.h"
 #include "Modbus.h"     /* стоп обмена при аварии */
-#include "board.h"      /* LED1 — индикация аварии */
 #include "eeprom.h"     /* журнал критических данных */
 #include "meter.h"      /* накопители */
 #include "powermon.h"   /* детектор аварии питания */
@@ -65,7 +64,7 @@ bool criticalPowerfailPoll(void)
 
             USART_ITConfig(USART2, USART_IT_RXNE, DISABLE); /* стоп обмен */
             NVIC_DisableIRQ(TIM2_IRQn);                     /* стоп расчёты */
-            GPIO_SetBits(LED1_GPIO_PORT, LED1_GPIO_PIN);
+            /* индикации аварии нет: PD0 временно занят резистором OPA_N1 */
         }
         /* ждём: либо питание окончательно пропадёт, либо PVD снимет аварию */
         return true;
@@ -75,7 +74,6 @@ bool criticalPowerfailPoll(void)
     {
         /* питание восстановилось — продолжаем работу */
         critical_saved = false;
-        GPIO_ResetBits(LED1_GPIO_PORT, LED1_GPIO_PIN);
         NVIC_EnableIRQ(TIM2_IRQn);
         USART_ITConfig(USART2, USART_IT_RXNE, ENABLE);
     }

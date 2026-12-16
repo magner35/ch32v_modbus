@@ -72,7 +72,7 @@ enum
     PREV_LONG_MEMBER(HREG_aout_calibration_high), // format:F, type:FLOAT, label:Максимум, tooltip:Верхнее калибровочное значение, units:мА, group:aout, pass:SYSTEM
     PREV_LONG_MEMBER(HREG_rate_damping),          // format:U, type:U8, values:0 … 99, label:Демпфер, tooltip:Постоянная времени демпфирования расхода, с, group:sensor, pass:SYSTEM
     HREG_rate_averaging,                          // format:U, type:U8, values:1 … 255, label:Усреднение, tooltip:Количество импульсов для усреднения, units:с, group:sensor, pass:SYSTEM
-    HREG_input_sens,                              // format:U, type:ENUM, values:0 - 25, 1 - 50, 2 - 100, 3 - 200, label:Чувствительность, tooltip:Чувствительность сенсора, units:%, group:sensor, pass:SYSTEM
+    HREG_input_sens,                              // format:U, type:ENUM, values:0 - 25, 1 - 50, 2 - 100, 3 - 200, 4 - 1000, label:Чувствительность, tooltip:Чувствительность сенсора, units:%, group:sensor, pass:SYSTEM
     HREG_sensor_filter_freq_high,                 // format:U, type:U16, values:0 … 9999, label:ФВЧ, tooltip:Частота среза ФВЧ, units:Гц, group:sensor, units:Гц, pass:SYSTEM
     HREG_sensor_filter_freq_low,                  // format:U, type:U16, values:0 … 9999, label:ФНЧ, tooltip:Частота среза ФНЧ, units:Гц, group:sensor, units:Гц, pass:SYSTEM
     HREG_sensor_filter_duty,                      // format:U, type:U8, values:0 … 100, label:Заполнение, tooltip:Q коэф.заполнения, units:%, group:sensor, pass:SYSTEM
