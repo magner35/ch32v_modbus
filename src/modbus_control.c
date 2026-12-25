@@ -23,7 +23,7 @@ enum
     MENUPASS_SERVICE,
     MENUPASS_COUNT
 };
-static const uint32_t menu_pass[MENUPASS_COUNT] = {100000, 200000, 300000};
+static const uint32_t menu_pass[MENUPASS_COUNT] = {000000, 000000, 000000};
 
 #define ACCES_ERROR_TIMEOUT_MS 10000u
 
