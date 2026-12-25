@@ -1,4 +1,4 @@
-# ch32v006_modbus — расходомер с Modbus RTU (CH32V00X)
+# ch32v_modbus — расходомер с Modbus RTU (CH32V00X)
 
 Порт проекта `ch32v_modbus` (CH32V003) на линейку CH32V00X.
 Отладка ведётся на **CH32V006F8U7 (QFN20, 62К)**, целевой кристалл —
