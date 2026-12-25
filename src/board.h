@@ -7,7 +7,7 @@
 /* PD0 временно освобождён из-под LED1: на нём резистор 2 кОм —
  * минусовый вход OPA_N1 (режим ILEVEL_1). Индикации аварии питания нет */
 #define LED2_GPIO_PORT (GPIOC)
-#define LED2_GPIO_PIN (GPIO_Pin_7)
+#define LED2_GPIO_PIN (GPIO_Pin_7) /* отладка: повторитель импульсов после фильтра (meter.c, PULSE_DEBUG_TOGGLE) */
 
 // #define GEN_OUT_PORT (GPIOD)
 // #define GEN_OUT_PIN (GPIO_Pin_2)

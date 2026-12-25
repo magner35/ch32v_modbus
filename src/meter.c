@@ -26,8 +26,8 @@
 #define FREQ_MIN_HZ 1UL
 #define FREQ_MAX_HZ 5500UL
 /* duty ∈ [0.10 ; 0.90]  ⇔  pulse*10 ∈ [period ; period*9] */
-#define DUTY_NUM_MIN 1UL
-#define DUTY_NUM_MAX 9UL
+#define DUTY_NUM_MIN 3UL
+#define DUTY_NUM_MAX 7UL
 
 /* Периоды в тиках, соответствующие порогам частоты */
 #define PERIOD_MAX_TICKS (TIM_TICK_HZ / FREQ_MIN_HZ) /* 4 800 000 */
@@ -79,7 +79,8 @@ void timer100msCallback(void)
     float rateavg_prev = 0;
     float rate;
 
-    GPIO_SetBits(LED2_GPIO_PORT, LED2_GPIO_PIN);
+    /* LED2 больше не сердцебиение: пин работает повторителем
+     * прошедших фильтрацию импульсов, см. PULSE_DEBUG_TOGGLE в AWD-ISR */
 
     counter++;
 
@@ -232,8 +233,6 @@ void timer100msCallback(void)
     inputRegisters[IREG_DEBUG2] = lpoints_count;
     modbusFloatToRegister(kf_value, &inputRegisters[IREG_DEBUG3]);
     inputRegisters[IREG_DEBUG5] = 1979;
-
-    GPIO_ResetBits(LED2_GPIO_PORT, LED2_GPIO_PIN);
 }
 
 void timer10msCallback(void)
@@ -255,6 +254,16 @@ void timer10msCallback(void)
 #define PULSE_AWD_HIGH 400 /* ~60 % VDD ≈ 1.98 В */
 #define PULSE_AWD_LOW  20 /* ~40 % VDD ≈ 1.32 В */
 static volatile uint8_t pulse_level = 0; /* 0 — низкий, 1 — высокий */
+
+/* ── Отладочный повторитель импульсов (PC7/LED2) ─────────────────────
+ * Как в референсе (Totalizer_FreeRTOS, ISR(TIMER3_CAPT_vect)): передний
+ * фронт БЕЗУСЛОВНО поднимает пин, задний сбрасывает ТОЛЬКО если импульс
+ * прошёл фильтрацию. Выход повторяет входной сигнал без отклонённых
+ * импульсов, нулевой сдвиг, работает на любой частоте фронтов.
+ * Признак отбраковки на осциллографе: выход висит в единице, когда вход
+ * уже низкий (спад отклонённого импульса на выход не проходит). */
+#define PULSE_DEBUG_SET() (LED2_GPIO_PORT->BSHR = LED2_GPIO_PIN)
+#define PULSE_DEBUG_CLR() (LED2_GPIO_PORT->BCR = LED2_GPIO_PIN)
 
 static void pulse_watch_rising(void)
 {
@@ -383,7 +392,7 @@ void TIM2_IRQHandler(void)
                  *    duty ≤ 0.90  ⇔  pulse * 10 ≤ period * 9
                  */
                 uint32_t p10 = pulse_ticks * 10UL;
-                if ((p10 >= period) && (p10 <= period * DUTY_NUM_MAX))
+                if ((p10 >= period * DUTY_NUM_MIN) && (p10 <= period * DUTY_NUM_MAX))
                 {
                     valid = 1;
                 }
@@ -423,6 +432,7 @@ void ADC1_IRQHandler(void)
             overflow_cnt_falling = 0;
             prev_rising = now;
             pulse_level = 1;
+            PULSE_DEBUG_SET();
             pulse_watch_falling();
         }
         else if (pulse_level && sample < PULSE_AWD_LOW)
@@ -441,11 +451,12 @@ void ADC1_IRQHandler(void)
             {
                 /* период достоверен: обычная проверка скважности */
                 uint32_t p10 = pulse_ticks * 10UL;
-                if ((p10 >= period) && (p10 <= period * DUTY_NUM_MAX))
+                if ((p10 >= period * DUTY_NUM_MIN) && (p10 <= period * DUTY_NUM_MAX))
                 {
                     last_good_period = period;
                     valid_pulse_count++;
                     sum_period_ticks += period;
+                    PULSE_DEBUG_CLR();
                 }
             }
             else
@@ -462,6 +473,7 @@ void ADC1_IRQHandler(void)
                     valid_pulse_count++;
                     if (last_good_period != 0)
                         sum_period_ticks += last_good_period; /* оценка */
+                    PULSE_DEBUG_CLR();
                 }
             }
             pulse_level = 0;
