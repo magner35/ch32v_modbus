@@ -7,7 +7,6 @@
 #include "debug.h"
 #include "Modbus.h"
 #include "ModbusPort.h"
-#include "modbus_registers.h"
 #include "board.h"
 #include "soft_timer.h"
 #include "meter.h"
@@ -15,7 +14,6 @@
 #include "critical.h"
 #include "powermon.h"
 #include "settings.h"
-#include "interpolation.h"
 
 /* Global Variable */
 soft_timer_t timer_100ms;
