@@ -4,10 +4,13 @@
 
   pio run -e <env> -t upload_keep   — прошивка БЕЗ полного стирания flash:
                                       пользовательский регион (журнал критических
-                                      данных 0x0800F000, будущие настройки) сохраняется.
+                                      данных + сектор настроек) сохраняется.
                                       Границу региона защищает линкер
-                                      (board_upload.maximum_size = 15360).
-  pio run -e <env> -t journal_dump  — показать страницу журнала (0x0800F000).
+                                      (board_upload.maximum_size).
+  pio run -e <env> -t journal_dump  — показать журнал критических данных
+                                      (V006: 0x0800F000).
+  pio run -e <env> -t settings_dump — показать сектор настроек с ping-pong
+                                      страницами (V006: 0x0800EC00).
 
 Обычная цель `upload` тоже не стирает регион (wlink flash без -e стирает
 только записываемые страницы), но upload_keep дополнительно печатает
@@ -24,9 +27,11 @@ wlink = os.path.join(pkg_dir, "wlink.exe" if os.name == "nt" else "wlink")
 
 firmware_elf = os.path.join(env.subst("$BUILD_DIR"), "firmware.elf")
 
-# Адрес журнала зависит от кристалла: V006 (62К) — 0x0800F000,
-# V005D6U6 (32К) — 0x08007C00. Берётся из journal_addr в секции окружения.
+# Адреса зависят от кристалла: V006 (62К) — журнал 0x0800F000 / настройки
+# 0x0800EC00; V005D6U6 (32К) — 0x08007C00 / 0x08007800. Берутся из секции
+# окружения (custom_journal_addr / custom_settings_addr).
 USER_REGION_ADDR = int(env.GetProjectOption("custom_journal_addr", "0x0800F000"), 0)
+SETTINGS_ADDR = int(env.GetProjectOption("custom_settings_addr", "0x0800EC00"), 0)
 USER_REGION_SIZE = 1024
 
 env.AddPlatformTarget(
@@ -49,6 +54,16 @@ env.AddPlatformTarget(
                           "User region dump (critical data journal)"),
     ],
     "Dump critical-data journal page",
+)
+
+env.AddPlatformTarget(
+    "settings_dump",
+    None,
+    [
+        env.VerboseAction('"%s" dump 0x%08X %d' % (wlink, SETTINGS_ADDR, USER_REGION_SIZE),
+                          "Settings sector dump (ping-pong pages A/B, magic MSET)"),
+    ],
+    "Dump settings sector (ping-pong pages)",
 )
 
 # Примечание: подмена Upload для env *_keep сделана в platformio.ini

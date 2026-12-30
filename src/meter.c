@@ -232,6 +232,7 @@ void timer100msCallback(void)
     inputRegisters[IREG_DEBUG1] = (uint16_t)(critical_debug | ((uint16_t)powermon_debug << 8) | ((uint16_t)(powermon_fail_events & 0x0F) << 12));
     inputRegisters[IREG_DEBUG2] = lpoints_count;
     modbusFloatToRegister(kf_value, &inputRegisters[IREG_DEBUG3]);
+    inputRegisters[IREG_DEBUG4] = settings_debug; /* тракт сохранения настроек */
     inputRegisters[IREG_DEBUG5] = 1979;
 }
 

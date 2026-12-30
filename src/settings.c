@@ -8,6 +8,7 @@
 #include "modbus_registers.h"
 #include <stddef.h>
 #include "filter.h"
+#include "eeprom.h" /* flash_page_erase/program, crc32 */
 
 /* Таблицы линеаризации — массивы, в SETTINGS_TABLE не входят */
 float lpoint_forward_frequency[LPOINTS];
@@ -48,14 +49,13 @@ void meterInit(void)
     if (!settingsLoadFlash())
     {
         settingsLoadFactory();
-    }
-
-    /* таблицы линеаризации: заводские значения (заменяются данными из
-     * flash, когда таблицы войдут в сохраняемый образ настроек) */
-    for (uint8_t i = 0; i < LPOINTS; i++)
-    {
-        lpoint_forward_frequency[i] = factory_lpoint_forward_frequency[i];
-        lpoint_forward_value[i] = factory_lpoint_forward_value[i];
+        /* таблицы линеаризации: заводские значения (при валидном образе
+         * flash приходят из него) */
+        for (uint8_t i = 0; i < LPOINTS; i++)
+        {
+            lpoint_forward_frequency[i] = factory_lpoint_forward_frequency[i];
+            lpoint_forward_value[i] = factory_lpoint_forward_value[i];
+        }
     }
     lpoints_count = settingsLpoints(); /* сразу посчитать lpoints_count, не ждать 1 с */
 
@@ -205,14 +205,108 @@ uint8_t settingsLpoints(void)
     return lpoints_count;
 }
 
-bool settingsSaveFlash(void)
+/* ── Flash: ping-pong двух страниц в 1К-секторе под журналом ───────────── */
+#if defined(CH32V005D6)        /* CH32V005D6U6: 32К flash */
+#define SET_PAGE_A 0x08007800UL /* сектор настроек под журналом 0x08007C00 */
+#else                          /* CH32V006: 62К flash */
+#define SET_PAGE_A 0x0800EC00UL /* сектор настроек под журналом 0x0800F000 */
+#endif
+#define SET_PAGE_B (SET_PAGE_A + 256UL)
+
+_Static_assert(sizeof(settings_flash_t) <= 256, "settings record exceeds flash page");
+_Static_assert(sizeof(settings_flash_t) % 4 == 0, "settings record must be whole words");
+
+volatile uint8_t settings_debug = 0; /* биты — в комментарии к extern в settings.h */
+
+static uint16_t settings_seq = 0; /* seq последней записи (0 — ещё не сохраняли) */
+static uint8_t settings_page = 0; /* страница свежей записи: 0 = A, 1 = B */
+
+static bool settings_record_valid(const settings_flash_t *r)
 {
-    /* TODO: ping-pong двух страниц, seq/crc32, стирание без длительного запрета IRQ */
-    return false;
+    return (r->magic == SETTINGS_MAGIC) &&
+           (r->version == SETTINGS_VERSION) &&
+           (r->crc32 == crc32((const uint8_t *)&r->payload, sizeof(r->payload)));
+}
+
+/* Валидная запись страницы или NULL */
+static const settings_flash_t *settings_page_read(uint32_t addr)
+{
+    const settings_flash_t *r = (const settings_flash_t *)addr;
+    return settings_record_valid(r) ? r : NULL;
 }
 
 bool settingsLoadFlash(void)
 {
-    /* TODO: проверить обе страницы, выбрать валидную с наибольшим seq */
-    return false;
+    const settings_flash_t *a = settings_page_read(SET_PAGE_A);
+    const settings_flash_t *b = settings_page_read(SET_PAGE_B);
+    const settings_flash_t *best = NULL;
+
+    /* максимум seq с учётом перехода через 65535 */
+    if (a != NULL && (b == NULL || (int16_t)(a->seq - b->seq) >= 0))
+    {
+        best = a;
+        settings_page = 0;
+    }
+    else if (b != NULL)
+    {
+        best = b;
+        settings_page = 1;
+    }
+
+    if (best == NULL)
+        return false; /* ни одной валидной — вызывающий грузит заводские */
+
+    settings_debug |= 0x01; /* валидный образ найден */
+    g_settings = best->payload.settings;
+    for (uint8_t i = 0; i < LPOINTS; i++)
+    {
+        lpoint_forward_frequency[i] = best->payload.lpf[i];
+        lpoint_forward_value[i] = best->payload.lpv[i];
+    }
+    lpoints_count = best->payload.lpoints;
+    settings_seq = best->seq;
+    settings_debug |= 0x02; /* образ перенесён в рабочие копии */
+    return true;
+}
+
+bool settingsSaveFlash(void)
+{
+    settings_flash_t rec = {0}; /* нули: reserve детерминирован */
+    rec.magic = SETTINGS_MAGIC;
+    rec.version = SETTINGS_VERSION;
+    rec.seq = (uint16_t)(settings_seq + 1);
+    rec.payload.settings = g_settings;
+    for (uint8_t i = 0; i < LPOINTS; i++)
+    {
+        rec.payload.lpf[i] = lpoint_forward_frequency[i];
+        rec.payload.lpv[i] = lpoint_forward_value[i];
+    }
+    rec.payload.lpoints = lpoints_count;
+    rec.crc32 = crc32((const uint8_t *)&rec.payload, sizeof(rec.payload));
+
+    /* ping-pong: писать в страницу, где лежит УСТАРЕВШАЯ копия */
+    uint32_t addr = (settings_page == 0) ? SET_PAGE_B : SET_PAGE_A;
+    settings_debug &= (uint8_t)~0x1C; /* снять биты прошлой записи (2,3,4) */
+
+    /* ~4.5 мс с замиранием ядра на шине flash; вызов из диспетчера команд
+     * между транзакциями Modbus, мастер ждёт ответ — потерь байтов нет */
+    __disable_irq();
+    if (*(const uint32_t *)addr != 0xFFFFFFFFUL)
+    {
+        settings_debug |= 0x10; /* бит4: страница стёрта перед записью */
+        flash_page_erase(addr);
+    }
+    flash_page_program(addr, &rec, sizeof(rec));
+    __enable_irq();
+
+    if (!settings_record_valid((const settings_flash_t *)addr))
+    {
+        settings_debug |= 0x08; /* бит3: запись НЕ легла (старая копия целá) */
+        return false;
+    }
+
+    settings_page = (settings_page == 0) ? 1 : 0;
+    settings_seq = rec.seq;
+    settings_debug |= 0x04; /* бит2: сохранение легло */
+    return true;
 }

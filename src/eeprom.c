@@ -50,7 +50,7 @@ static uint8_t next_slot = 0;
 static uint16_t last_seq = 0;
 static critical_record_t last_rec = {0};
 
-static uint32_t crc32(const uint8_t *data, uint32_t len)
+uint32_t crc32(const uint8_t *data, uint32_t len)
 {
     uint32_t crc = 0xFFFFFFFFUL;
     while (len--)
@@ -104,30 +104,36 @@ static void flash_clear_errors(void)
     FLASH_ClearFlag(FLASH_FLAG_BSY | FLASH_FLAG_EOP | FLASH_FLAG_WRPRTERR);
 }
 
-static void flash_erase_page(void)
+/* ── Примитивы flash, общие с settings.c (объявлены в eeprom.h) ────────── */
+void flash_page_erase(uint32_t addr)
 {
-    /* страница V006 = 256 Б: четыре стирания на 1К-сектор
-     * (terase 2.5 мс typ каждая) */
     FLASH_Unlock();
     FLASH_Unlock_Fast();
     flash_clear_errors();
-    for (uint8_t blk = 0; blk < 1024 / 256; blk++)
-        FLASH_ErasePage_Fast(CRIT_PAGE + 256UL * blk);
+    FLASH_ErasePage_Fast(addr);
     FLASH_Lock_Fast();
     FLASH_Lock();
 }
 
-static void flash_program_record(uint32_t addr, const critical_record_t *rec)
+/* Стирание 1К-сектора: страница V006 = 256 Б, четыре стирания
+ * (terase 2.5 мс typ каждая) */
+static void flash_erase_sector(uint32_t sector)
 {
-    /* быстрая запись: страница 256 Б целиком через буфер контроллера.
-     * Запись занимает первые 16 слов, остальное грузим 0xFFFFFFFF —
-     * программирование единиц не меняет ячейки (flash пишет 1→0) */
-    const uint32_t *w = (const uint32_t *)rec;
+    for (uint8_t blk = 0; blk < 1024 / 256; blk++)
+        flash_page_erase(sector + 256UL * blk);
+}
+
+void flash_page_program(uint32_t addr, const void *data, uint32_t len)
+{
+    /* быстрая запись: страница 256 Б целиком через буфер контроллера,
+     * len кратен 4. Хвост грузим 0xFFFFFFFF — программирование единиц
+     * не меняет ячейки (flash пишет только 1→0) */
+    const uint32_t *w = (const uint32_t *)data;
     FLASH_Unlock_Fast();
     flash_clear_errors();
     FLASH_BufReset();
     for (uint8_t i = 0; i < 256 / 4; i++)
-        FLASH_BufLoad(addr + 4UL * i, (i < sizeof(*rec) / 4) ? w[i] : 0xFFFFFFFFUL);
+        FLASH_BufLoad(addr + 4UL * i, (i < len / 4) ? w[i] : 0xFFFFFFFFUL);
     FLASH_ProgramPage_Fast(addr);
     FLASH_Lock_Fast();
 }
@@ -160,9 +166,9 @@ bool critical_init(critical_payload_t *data)
     if (n >= CRIT_MAINTAIN_SLOT || !clean)
     {
         __disable_irq();
-        flash_erase_page();
+        flash_erase_sector(CRIT_PAGE);
         if (n > 0)
-            flash_program_record(CRIT_PAGE, &last_rec);
+            flash_page_program(CRIT_PAGE, &last_rec, sizeof(last_rec));
         __enable_irq();
         next_slot = (n > 0) && record_valid((const critical_record_t *)CRIT_PAGE) ? 1 : 0;
     }
@@ -184,7 +190,7 @@ bool critical_save(const critical_payload_t *data, bool pvd_mark)
         /* журнал переполнен (не должно случаться после обслуживания) —
          * аварийная очистка и запись в начало */
         __disable_irq();
-        flash_erase_page();
+        flash_erase_sector(CRIT_PAGE);
         __enable_irq();
         slot = 0;
     }
@@ -201,7 +207,7 @@ bool critical_save(const critical_payload_t *data, bool pvd_mark)
 
     uint32_t addr = CRIT_PAGE + (uint32_t)slot * 256; /* слот = страница 256Б */
     __disable_irq();
-    flash_program_record(addr, &rec);
+    flash_page_program(addr, &rec, sizeof(rec));
     __enable_irq();
 
     if (!record_valid((const critical_record_t *)addr))
@@ -210,8 +216,8 @@ bool critical_save(const critical_payload_t *data, bool pvd_mark)
          * при просевшем питании): самолечение — стереть страницу и
          * записать в начало, иначе журнал застрянет на этом слоте */
         __disable_irq();
-        flash_erase_page();
-        flash_program_record(CRIT_PAGE, &rec);
+        flash_erase_sector(CRIT_PAGE);
+        flash_page_program(CRIT_PAGE, &rec, sizeof(rec));
         __enable_irq();
         slot = 0;
         addr = CRIT_PAGE;

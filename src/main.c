@@ -32,6 +32,7 @@ int main(void)
     meterInit(); /* загрузка настроек ДО initModbus: адрес берётся из g_settings */
     boardOpaApplySens(g_settings.input_sens); /* OPA по чувствительности входа */
     initModbus(g_settings.interfaceRS485_slave_address);
+    modbusControlInit(); /* holding-регистры ← сохранённые значения, как по HCTRL_ALL_READ */
 
     criticalRestore(); /* автовосстановление накопителей из flash */
 

@@ -121,17 +121,17 @@ enum
     X(multiplier_parameter, BOOL, -, -, 1, HREG_multiplier_parameter, SETGRP_METER)                  /* 0 - K-фактор, 1 - цена импульса */                                 \
     X(multiplier_units, ENUM, -, 3, UNITS_ML, HREG_multiplier_units, SETGRP_METER)                   /* 0 - миллилитр, 1 - литр, 2 - метр куб. */                          \
     X(meter_correction, FLOAT, -, -, 1.0f, HREG_meter_correction, SETGRP_METER)                      /* поправочный коэффициент */                                         \
-    X(serial_number, U32, 0, 999999, 123456, HREG_serial_number, SETGRP_SERVICE)                     /* серийный номер прибора */                                          \
+    X(serial_number, U32, 0, 999999, 123456, HREG_serial_number, SETGRP_METER)                       /* серийный номер прибора */                                          \
     X(units_time_base, ENUM, -, 3, TBASE_MIN, HREG_units_time_base, SETGRP_SYSTEM)                   /* 0 - сек, 1 - мин, 2 - час (TODO) */                                \
     X(units_rate, ENUM, -, 3, UNITS_L, HREG_units_rate, SETGRP_SYSTEM)                               /* 0 - миллилитр, 1 - литр, 2 - метр куб. */                          \
     X(units_total, ENUM, -, 3, UNITS_L, HREG_units_total, SETGRP_SYSTEM)                             /* 0 - миллилитр, 1 - литр, 2 - метр куб. */                          \
     X(aout_parameter, ENUM, -, 3, AOUT_RATE, HREG_aout_parameter, SETGRP_SYSTEM)                     /* переменная для аналогового выхода */                               \
     X(aout_treshold_4ma, FLOAT, -, -, 0.0f, HREG_aout_treshold_4ma, SETGRP_SYSTEM)                   /* нижний порог */                                                    \
-    X(aout_treshold_20ma, FLOAT, -, -, 10.0f, HREG_aout_treshold_20ma, SETGRP_SYSTEM)                 /* верхний порог */                                                   \
-    X(aout_calibration_low, FLOAT, -, -, 0.0f, HREG_aout_calibration_low, SETGRP_SERVICE)            /* нижнее клибровочное значение АВ */                                 \
-    X(aout_calibration_high, FLOAT, -, -, 0.0f, HREG_aout_calibration_high, SETGRP_SERVICE)          /* верхнее калибровочное значение АВ */                               \
+    X(aout_treshold_20ma, FLOAT, -, -, 10.0f, HREG_aout_treshold_20ma, SETGRP_SYSTEM)                /* верхний порог */                                                   \
+    X(aout_calibration_low, FLOAT, -, -, 0.0f, HREG_aout_calibration_low, SETGRP_SYSTEM)             /* нижнее клибровочное значение АВ */                                 \
+    X(aout_calibration_high, FLOAT, -, -, 0.0f, HREG_aout_calibration_high, SETGRP_SYSTEM)           /* верхнее калибровочное значение АВ */                               \
     X(rate_damping, U8, 0, 99, 1, HREG_rate_damping, SETGRP_SYSTEM)                                  /* сек демпфирования*/                                                \
-    X(rate_averaging, U8, 1, 255, 10, HREG_rate_averaging, SETGRP_SYSTEM)                             /* количество импульсов для усреднения */                             \
+    X(rate_averaging, U8, 1, 255, 10, HREG_rate_averaging, SETGRP_SYSTEM)                            /* количество импульсов для усреднения */                             \
     X(input_sens, ENUM, -, 5, ILEVEL_40, HREG_input_sens, SETGRP_SYSTEM)                             /* чувствительность по входу */                                       \
     X(sensor_filter_freq_high, U16, 0, 9999, 6000, HREG_sensor_filter_freq_high, SETGRP_SYSTEM)      /* ФВЧ Гц */                                                          \
     X(sensor_filter_freq_low, U16, 0, 9999, 1, HREG_sensor_filter_freq_low, SETGRP_SYSTEM)           /* ФНЧ Гц */                                                          \
@@ -276,15 +276,24 @@ typedef struct
 
 /* ── Образ страницы настроек во flash ──────────────────────────────────── */
 #define SETTINGS_MAGIC 0x4D534554UL /* "MSET" */
-#define SETTINGS_VERSION 1
+#define SETTINGS_VERSION 2          /* v2: в образ вошли таблицы линеаризации */
+
+typedef struct
+{
+    settings_t settings;
+    float lpf[LPOINTS]; /* таблица линеаризации: частоты */
+    float lpv[LPOINTS]; /* таблица линеаризации: значения */
+    uint8_t lpoints;    /* эффективное число точек (settingsLpoints) */
+    uint8_t reserve[3]; /* добивка payload до 4 */
+} settings_payload_t;
 
 typedef struct
 {
     uint32_t magic;
-    uint16_t version; /* версию поднимать при любом изменении settings_t */
+    uint16_t version; /* версию поднимать при любом изменении payload */
     uint16_t seq;     /* номер сохранения: какая из страниц новее */
     uint32_t crc32;   /* по payload */
-    settings_t payload;
+    settings_payload_t payload;
 } settings_flash_t;
 
 /* ── Данные и API ──────────────────────────────────────────────────────── */
@@ -292,6 +301,7 @@ extern settings_t g_settings;     /* рабочая копия */
 extern const set_t factory_meter; /* заводские значения + диапазоны */
 extern const setting_desc_t g_settings_desc[SETTINGS_COUNT];
 extern const uint16_t g_settings_offs[SETTINGS_COUNT]; /* offsetof(settings_t, поле) */
+extern volatile uint8_t settings_debug;                /* биты тракта сохранения (IREG_DEBUG4): 0=валидный образ при старте, 1=образ загружен в настройки, 2=сохранение легло, 3=сохранение НЕ легло, 4=страница стёрта перед записью */
 
 extern float lpoint_forward_frequency[LPOINTS]; /* таблица линеаризации */
 extern float lpoint_forward_value[LPOINTS];
@@ -301,12 +311,12 @@ extern uint8_t lpoints_count; /* эффективное число точек п
 
 uint8_t settingsLpoints(void); /* нормализация таблицы + подсчёт точек (0 = мало точек) */
 
-void meterInit(void);                        /* входная точка: flash → (иначе) заводские */
-void settingsLoadFactory(void);            /* g_settings ← заводские из дескрипторов */
+void meterInit(void);                       /* входная точка: flash → (иначе) заводские */
+void settingsLoadFactory(void);             /* g_settings ← заводские из дескрипторов */
 bool settingsCheck(uint8_t idx, float val); /* проверка значения по типу и лимитам */
 float settingsGet(uint8_t idx);             /* чтение значения по индексу (как float) */
 bool settingsSet(uint8_t idx, float val);   /* запись по индексу с проверкой лимитов */
-bool settingsSaveFlash(void);              /* TODO: ping-pong двух страниц */
-bool settingsLoadFlash(void);              /* TODO: выбор валидного образа по seq/crc */
+bool settingsSaveFlash(void);               /* ping-pong двух страниц: seq+1, crc32, чтение назад */
+bool settingsLoadFlash(void);               /* обе страницы: валидная с наибольшим seq */
 
 #endif // _SETTINGS_H_

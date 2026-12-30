@@ -27,6 +27,13 @@ typedef struct
 
 extern volatile uint8_t critical_debug; /* биты диагностики тракта записи */
 
+/* ── Примитивы flash (страницы 256 Б), общие с settings.c ────────────────
+ * Контроль IRQ — на вызывающем: на стирание (~2.5 мс) и запись (~1.5 мс)
+ * процессор замирает на шине flash, прерывания задерживаются. */
+void flash_page_erase(uint32_t addr); /* стирание одной страницы 256 Б */
+void flash_page_program(uint32_t addr, const void *data, uint32_t len); /* страница целиком, len кратен 4 и ≤ 256 */
+uint32_t crc32(const uint8_t *data, uint32_t len); /* CRC32 (полином 0xEDB88320) */
+
 bool critical_init(critical_payload_t *data);                      /* старт: скан журнала + обслуживание страницы */
 bool critical_save(const critical_payload_t *data, bool pvd_mark); /* запись БЕЗ стирания (для PVD) */
 uint16_t critical_seq(void);                                       /* seq последней валидной записи */

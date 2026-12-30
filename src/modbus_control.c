@@ -103,6 +103,14 @@ static bool registersToSettings(uint8_t group)
 
 /*----------------------------------------------------------------------------*/
 
+/* Первичное заполнение holding-регистров текущими значениями — то же,
+ * что по команде HCTRL_ALL_READ (настройки + таблицы линеаризации),
+ * чтобы мастер сразу после старта читал сохранённое, а не нули. */
+void modbusControlInit(void)
+{
+    settingsToRegisters();
+}
+
 /* Диспетчер управляющих команд. Вызывать из главного цикла: при пустом
  * HREG_CONTROL и снятой ошибке доступа немедленно возвращается. */
 void modbusControl(void)
@@ -132,8 +140,8 @@ void modbusControl(void)
             {
                 registersToSettings(SETGRP_SYSTEM); /* RS-485 + калибровка АВ */
                 boardOpaApplySens(g_settings.input_sens); /* чувствительность входа */
-                /* TODO: settingsSaveFlash(); параметры RS-485 применяются
-                 * после перезагрузки (initModbus читает g_settings) */
+                settingsSaveFlash(); /* в flash: RS-485 применится после
+                 * перезагрузки (initModbus читает g_settings) */
                 control = HCTRL_ALL_READ;
             }
             else
@@ -149,6 +157,7 @@ void modbusControl(void)
                 regToFloatCopy(&holdingRegisters[HREG_LPF1], lpoint_forward_frequency, LPOINTS);
                 regToFloatCopy(&holdingRegisters[HREG_LPV1], lpoint_forward_value, LPOINTS);
                 settingsLpoints(); /* пересчитать lpoints_count и нормализовать */
+                settingsSaveFlash(); /* зафиксировать настройки и таблицы линеаризации */
                 control = HCTRL_ALL_READ;
             }
             else
@@ -227,6 +236,7 @@ void modbusControl(void)
                 }
                 settingsLpoints();
                 boardOpaApplySens(g_settings.input_sens); /* чувствительность по умолчанию */
+                settingsSaveFlash(); /* заводские должны пережить перезагрузку */
                 /* ВНИМАНИЕ: заводские параметры RS-485 (адрес/скорость/
                  * чётность) применятся после перезагрузки — текущая
                  * сессия связи продолжает работать со старыми */
